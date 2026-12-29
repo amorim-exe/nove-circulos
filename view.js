@@ -36,16 +36,22 @@ function river(c) {
 }
 // chuva: riscos inclinados na frente de tudo e respingos no chão (vermelhos dentro do rio)
 const RAIN = { rain: ['#e8ff80', '#90b030'], snow: ['#e8f4ff', '#a8c8f0'], ember: ['#d8c8e0', '#9088b0'] };
+// ladrilhos de chuva: dois planos com velocidades diferentes, desenhados uma vez por cor
+const rainT = {}, HITS = {};
+function rainTile(a, b, s, seed) {
+  const [c, k] = mkc(s, s), q = rng(seed), n = Math.round(s * s / 4200); for (let i = 0; i < n; i++) { const x = q() * s | 0, y = q() * s | 0, l = 5 + i % 4 * 2; k.fillStyle = i % 3 ? b : a; for (const u of [0, -s]) for (const v of [0, s, -s]) { k.fillRect(x + u, y + v, 1, l); k.fillRect(x + u + 1, y + v - l + 1, 1, l); } } return c;
+}
 function rainFall(c) {
-  const [a, b] = RAIN[C().wx] || ['#d0dcff', '#8898d0'], top = mode === 'title', n = Math.round(W * H / (calm ? 5200 : 2100)), m = (v, w) => ((v % w) + w) % w, v0 = top ? 0 : camV; g = cx; cx.globalAlpha = .62;
-  for (let i = 0; i < n; i++) { const s = (i * 97.13) % 1000, f = 9 + i % 4 * 1.5, l = 5 + i % 4 * 2, t = T * f, x = m(s * 7 - t * .28 - c, W + 20) - 10, y = m(s * 3.7 - v0 + t, H + 20) - 14; g.fillStyle = i % 3 ? b : a; g.fillRect(rnd(x), rnd(y), 1, l); g.fillRect(rnd(x) + 1, rnd(y) - l + 1, 1, l); }
+  const [a, b] = RAIN[C().wx] || ['#d0dcff', '#8898d0'], ls = rainT[a] ||= [[rainTile(a, b, 320, 7), 320, 10], [rainTile(a, b, 368, 31), 368, 13]], m = (v, w) => ((v % w) + w) % w, v0 = mode === 'title' ? 0 : camV; cx.globalAlpha = .62;
+  for (const [im, s, f] of calm ? ls.slice(0, 1) : ls) { const t = T * f, x0 = Math.round(m(-t * .28 - c, s)) - s, y0 = Math.round(m(t - v0, s)) - s; for (let y = y0; y < H; y += s) for (let x = x0; x < W; x += s) cx.drawImage(im, x, y); }
   cx.globalAlpha = 1;
 }
+function hitSheet(col) { // 14 quadros do respingo, já com a transparência
+  const [c, k] = mkc(196, 5), o = g; g = k; for (let f = 0; f < 14; f++) { const X = f * 14 + 6, Y = 4, e = f / 3 | 0; k.globalAlpha = .6 * (1 - f / 14); if (f < 3) R(X, Y - 2, 1, 2, col); else { R(X - 1 - e, Y - (f < 8 ? 1 : 0), 2, 1, col); R(X + e, Y - (f < 8 ? 1 : 0), 2, 1, col); if (f < 7) R(X, Y - 3, 1, 1, col); } } g = o; return c;
+}
 function rainHit(c) {
-  const [a] = RAIN[C().wx] || ['#d0dcff'], q = L.room, n = Math.round(W * H / (calm ? 9000 : 3600)), y0 = GY - vy(); g = cx;
-  for (let i = 0; i < n; i++) { const t = T + i * 7, k = t / 14 | 0, h = Math.sin(k * 12.9898 + i * 78.233) * 43758.5453, u = h - Math.floor(h), h2 = u * 917.31, v = h2 - Math.floor(h2), x = c + u * W, z = camV - GY + v * H; if (z < 0 || z > ZM + 14 || x < 0 || x > AW) continue; const f = t % 14, red = inRiv(x, z), X = x - c, Y = z + y0; cx.globalAlpha = .6 * (1 - f / 14); const e = f / 3 | 0;
-    const k2 = red ? '#ff6078' : a; if (f < 3) R(X, Y - 2, 1, 2, k2); else { R(X - 1 - e, Y - (f < 8 ? 1 : 0), 2, 1, k2); R(X + e, Y - (f < 8 ? 1 : 0), 2, 1, k2); if (f < 7) R(X, Y - 3, 1, 1, k2); } }
-  cx.globalAlpha = 1;
+  const [a] = RAIN[C().wx] || ['#d0dcff'], n = Math.round(W * H / (calm ? 9000 : 3600)), y0 = GY - vy(), s0 = HITS[a] ||= hitSheet(a), s1 = HITS.r ||= hitSheet('#ff6078');
+  for (let i = 0; i < n; i++) { const t = T + i * 7, k = t / 14 | 0, h = Math.sin(k * 12.9898 + i * 78.233) * 43758.5453, u = h - Math.floor(h), h2 = u * 917.31, v = h2 - Math.floor(h2), x = c + u * W, z = camV - GY + v * H; if (z < 0 || z > ZM + 14 || x < 0 || x > AW) continue; cx.drawImage(inRiv(x, z) ? s1 : s0, t % 14 * 14, 0, 14, 5, Math.round(x - c) - 6, Math.round(z + y0) - 4, 14, 5); }
 }
 const vis = x => x > cam - 170 && x < cam + W + 170;
 function bgDraw(c) {
@@ -59,7 +65,7 @@ const POOL = []; const freeCv = e => { if (e.cv) { POOL.push(e.cv); e.cv = null;
 function drawE(e, o = {}) {
   let a = 0; if (e.st === 'wind') a = -Math.min(1, (e.t + 1) / (e.boss ? (e.wn || 30) * .7 : e.d.wd * .7)); if (e.st === 'act') a = e.boss && ['leap', 'charge'].includes(e.atk) ? .6 : e.boss && ['fan', 'breath', 'skulls', 'coins', 'rain'].includes(e.atk) ? .5 : Math.min(1, Math.max(0, e.t + 1) / 5); if (e.st === 'rec') a = Math.max(0, 1 - e.t / (e.boss ? 22 : 14));
   const jit = e.fl > 0 ? (e.a % 2 ? 2 : -2) : (e.st === 'stun' || e.st === 'dazed') ? Math.round(Math.sin(e.a * 1.3)) : 0, warn = e.st === 'wind' && a < -.95 && e.a % 6 < 3;
-  if (!e.boss && !o.flash && !o.a) { const key = (e.fl > 3 ? 1 : 0) + (warn ? 2 : 0) + (e.st === 'dazed' ? 4 : 0) + (e.f > 0 ? 8 : 0); if (!e.cv) { e.cv = POOL.pop() || mkc(140, 120); e.ck = -1; e.od = POOL.n = (POOL.n || 0) + 1 & 1; } if (e.ck !== key || (T & 1) === e.od) { e.ck = key; const k = e.cv[1]; k.clearRect(0, 0, 140, 120); sprite(k, 70, 108, e.f, () => DRAW[e.ty](e.a, a, C().skin, e), { flash: e.fl > 3 ? '#ffffff' : null, out: e.el ? '#ffd040' : warn ? '#ff4040' : null, tint: e.st === 'dazed' || e.fl > 2 ? '#ffffff' : null, ta: e.fl > 2 ? .5 : .2 + .2 * Math.sin(e.a * .3) }); } cx.drawImage(e.cv[0], Math.round(e.x + jit) - 70, Math.round(e.y + e.z) - 108); return; }
+  if (!e.boss && !o.flash && !o.a) { const key = (e.fl > 3 ? 1 : 0) + (warn ? 2 : 0) + (e.st === 'dazed' ? 4 : 0) + (e.f > 0 ? 8 : 0); if (!e.cv) { e.cv = POOL.pop() || mkc(140, 120, 1); e.ck = -1; e.od = POOL.n = (POOL.n || 0) + 1 & 1; } if (e.ck !== key || (T & 1) === e.od) { e.ck = key; const k = e.cv[1]; k.clearRect(0, 0, 140, 120); sprite(k, 70, 108, e.f, () => DRAW[e.ty](e.a, a, C().skin, e), { flash: e.fl > 3 ? '#ffffff' : null, out: e.el ? '#ffd040' : warn ? '#ff4040' : null, tint: e.st === 'dazed' || e.fl > 2 ? '#ffffff' : null, ta: e.fl > 2 ? .5 : .2 + .2 * Math.sin(e.a * .3) }); } cx.drawImage(e.cv[0], Math.round(e.x + jit) - 70, Math.round(e.y + e.z) - 108); return; }
   sprite(cx, e.x + jit, e.y + e.z, e.f, () => DRAW[e.ty](e.a, a, C().skin, e), { flash: e.fl > 3 && !e.boss ? '#ffffff' : null, out: e.el ? '#ffd040' : warn ? '#ff4040' : null, tint: e.st === 'dazed' || e.fl > 2 ? '#ffffff' : e.boss && e.ph2 ? '#ff2040' : null, ta: e.fl > 2 ? .5 : e.st === 'dazed' ? .2 + .2 * Math.sin(e.a * .3) : .12, big: !!e.boss, ...o });
 }
 function pillar(x, h, w, c, z = 0) { if (h < 2) return; g = cx; const Y = GY + z; glow(cx, x, Y - h / 2, 40, c, .5); for (let y = 0; y < h; y += 3) { const q = w * (1 - y / h * .45) + Math.sin(T * .6 + y * .3) * 2; R(x - q, Y - y - 3, q * 2, 3, c); R(x - q * .55, Y - y - 3, q * 1.1, 3, '#fff'); } }

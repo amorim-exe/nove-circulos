@@ -193,13 +193,16 @@ function spawnBoss() {
 const freeAt = () => E.filter(e => e.st === 'wind' || e.st === 'act').length < 5 + (ci > 1) + (ci > 4) + (ci > 6) + (E.length > 14) + (save.brutal ? 1 : 0) + loop;
 
 function hurtE(e, dmg, kx, ky, o = {}) { const oz = Z; Z = e.z; const v = hurtE0(e, dmg, kx, ky, o); Z = oz; return v; }
+// só golpe pesado e crítico travam a tela, e uma vez por golpe, não importa quantos inimigos acerte; crítico de golpe leve, no máximo uma vez por segundo
+let impT = -99, impA = null;
+function impact(hv) { if (!hv && T - impT < 60 && T >= impT) return; if (P.at ? impA === P.at : T - impT < 20 && T >= impT) return; impA = P.at; impT = T; hitstop = Math.max(hitstop, 6); }
 function hurtE0(e, dmg, kx, ky, o = {}) {
   if (e.st === 'spawn' || e.st === 'intro' || e.ex || e.dead) return 0;
   const front = sgn(P.x - e.x) === e.f;
   if (e.st === 'dazed' && e.boss) return 0;
-  if (e.shield && front && !o.hv && !['stun', 'rec', 'act'].includes(e.st)) { Snd.fx('block'); burst(e.x + e.f * 10, e.y - 24, 7, ['#fff', '#ffd050'], 3); P.vx = -P.f * 2.5; e.vx = kx * .3; hitstop = 3; return 0; }
+  if (e.shield && front && !o.hv && !['stun', 'rec', 'act'].includes(e.st)) { Snd.fx('block'); burst(e.x + e.f * 10, e.y - 24, 7, ['#fff', '#ffd050'], 3); P.vx = -P.f * 2.5; e.vx = kx * .3; return 0; }
   let crit = Math.random() < rel('crit') * .14 || o.crit; if (o.sc) dmg *= (1 + .18 * rel('foice')) * (1 + .06 * up('foice')); if (P.fT > 0) dmg *= 1.6; if (crit) dmg *= 2; if (e.boss && (e.st === 'rec' || e.st === 'stun')) dmg *= 1.3; dmg *= rand(.92, 1.08);
-  const left = e.hp; e.hp -= dmg; e.fl = 5; P.last = e; P.lastT = 200; style(o.mv || 'x'); if (e.hp <= 0 && !e.boss && dmg > left * 2.2) e.over = 1; if (Math.random() < .5 || o.hv) blood(e.x + kx * 5, e.z, o.hv ? 9 : 5); hitstop = Math.max(hitstop, o.hv || crit ? 6 : 3); if (o.hv) shake = Math.max(shake, 5);
+  const left = e.hp; e.hp -= dmg; e.fl = 5; P.last = e; P.lastT = 200; style(o.mv || 'x'); if (e.hp <= 0 && !e.boss && dmg > left * 2.2) e.over = 1; if (Math.random() < .5 || o.hv) blood(e.x + kx * 5, e.z, o.hv ? 9 : 5); if (o.hv || crit) impact(o.hv); if (o.hv) shake = Math.max(shake, 5);
   Snd.fx(o.hv || crit ? 'crunch' : 'hit'); num(e.x + rand(-8, 8), e.y - e.h - 4, Math.round(dmg), crit ? '#ff7a30' : '#ffe860', crit || o.hv);
   burst(e.x, e.y - e.h * .55, o.hv ? 14 : 8, [C().acc, '#ff3858', '#ffd0e0'], o.hv ? 5 : 3.4, sgn(kx)); aF({ k: 'star', x: e.x + rand(-6, 6), y: e.y - e.h * .55 + rand(-8, 8), t: 0, l: 7, r: rand(0, 3) });
   addCombo(1); if (P.fT <= 0) P.fury = Math.min(100, P.fury + dmg * .11 * (1 + .4 * rel('furia') + .08 * up('furia'))); P.mana = Math.min(100, P.mana + 2); if (rel('sede')) heal(.7 * rel('sede'), 1);

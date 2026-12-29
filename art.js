@@ -44,7 +44,7 @@ const CIRCLES = [
 let g; // contexto de destino atual
 const rnd = Math.round, PI = Math.PI, D2R = PI / 180;
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const mkc = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
+const mkc = (w, h, cpu) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: !!cpu }); x.imageSmoothingEnabled = false; return [c, x]; };
 function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hex(c) { if (c.length === 4) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
 function mix(a, b, k) { const p = hex(a), q = hex(b); return '#' + p.map((v, i) => rnd(lerp(v, q[i], k)).toString(16).padStart(2, '0')).join(''); }
@@ -80,20 +80,22 @@ function limb2(ax, ay, bx, by, l1, l2, bend, w, c, hi, w1 = w) {
 
 /* ---------- sprite com contorno automático ---------- */
 const SW = 300, SH = 230, OX = 150, OY = 190;
-const [sbC, sb] = mkc(SW, SH), [tbC, tb] = mkc(SW, SH);
+// montados na CPU: o boneco pronto, com contorno, vai de uma vez só para a placa de vídeo
+const [sbC, sb] = mkc(SW, SH, 1), [tbC, tb] = mkc(SW, SH, 1), OUTS = mkc(142, 122, 1), OUTB = mkc(SW + 2, SH + 2, 1);
 // só a área que o sprite ocupa é limpa e copiada: [x, y, largura, altura] a partir dos pés
 const BOX = { s: [-70, -108, 140, 120], b: [-OX, -OY, SW, SH] };
 let bx = BOX.s;
 function sil(col) { const [x, y, w, h] = bx, X = OX + x, Y = OY + y; tb.globalCompositeOperation = 'source-over'; tb.clearRect(X, Y, w, h); tb.drawImage(sbC, X, Y, w, h, X, Y, w, h); tb.globalCompositeOperation = 'source-atop'; tb.fillStyle = col; tb.fillRect(X, Y, w, h); }
 function sprite(ctx, x, y, face, fn, o = {}) {
-  bx = o.box || (o.big ? BOX.b : BOX.s); const [px, py, w, h] = bx, X = OX + px, Y = OY + py, put = (c, i, j) => ctx.drawImage(c, X, Y, w, h, px + i, py + j, w, h);
+  bx = o.box || (o.big ? BOX.b : BOX.s); const [px, py, w, h] = bx, X = OX + px, Y = OY + py, [oC, oc] = w <= 140 && h <= 120 ? OUTS : OUTB, put = (c, i, j) => oc.drawImage(c, X, Y, w, h, 1 + i, 1 + j, w, h);
   sb.save(); sb.setTransform(1, 0, 0, 1, 0, 0); sb.beginPath(); sb.rect(X, Y, w, h); sb.clip(); sb.clearRect(X, Y, w, h); sb.setTransform(face, 0, 0, 1, OX, OY);
-  g = sb; fn(); sb.restore();
+  g = sb; fn(); sb.restore(); oc.globalAlpha = 1; oc.clearRect(0, 0, w + 2, h + 2);
   ctx.save(); ctx.translate(rnd(x), rnd(y)); if (o.rot) { ctx.translate(0, -(o.piv || 16)); ctx.rotate(o.rot); ctx.translate(0, o.piv || 16); }
   if (o.sc) ctx.scale(o.sc, o.sc); if (o.a != null) ctx.globalAlpha = o.a;
   if (!o.noOut) { sil(o.out || '#120818'); put(tbC, -1, 0); put(tbC, 1, 0); put(tbC, 0, -1); put(tbC, 0, 1); }
   if (o.flash) { sil(o.flash); put(tbC, 0, 0); }
-  else { put(sbC, 0, 0); if (o.tint) { sil(o.tint); ctx.globalAlpha = (o.a ?? 1) * (o.ta ?? .4); put(tbC, 0, 0); } }
+  else { put(sbC, 0, 0); if (o.tint) { sil(o.tint); oc.globalAlpha = o.ta ?? .4; put(tbC, 0, 0); } }
+  ctx.drawImage(oC, 0, 0, w + 2, h + 2, px - 1, py - 1, w + 2, h + 2);
   ctx.restore();
 }
 

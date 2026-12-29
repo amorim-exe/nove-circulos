@@ -74,17 +74,25 @@ function bigMap() { g = cx; cx.globalAlpha = .82; R(0, 0, W, H - 62, '#120818');
 
 /* ---------- objetos de cena e luz ---------- */
 const flame = (x, y, s, c) => { for (let i = -2; i < 3; i++) { const h = (s - Math.abs(i) * s * .3) * (.8 + .3 * Math.sin(T * .25 + i * 2 + x)); poly([[x + i * 3 - 3, y], [x + i * 3 + Math.sin(T * .2 + i) * 2, y - h], [x + i * 3 + 3, y]], i & 1 ? '#ff7a28' : c); } poly([[x - 3, y], [x, y - s * .5], [x + 3, y]], '#fff0b0'); };
-function drawProp(p) {
-  const x = Math.round(p.x), y = GY + p.z, D = '#120818'; if (!vis(x)) return; g = cx;
-  if (p.k === 'brazier') { R(x - 3, y - 30, 6, 30, D); R(x - 2, y - 30, 4, 30, '#4a4058'); R(x - 2, y - 30, 1, 30, '#8a7ca0'); poly([[x - 11, y - 38], [x + 11, y - 38], [x + 6, y - 29], [x - 6, y - 29]], D); poly([[x - 10, y - 37], [x + 10, y - 37], [x + 5, y - 30], [x - 5, y - 30]], '#5c5070'); R(x - 8, y - 2, 16, 3, D); flame(x, y - 37, 17, C().acc); }
-  if (p.r) shadow(x, p.z, p.k === 'tomb' ? 27 : p.r + 7, .4); g = cx;
-  if (p.k === 'ob') { const hid = P.z < p.z && P.z > p.z - 92 && Math.abs(P.x - x) < 28; if (hid) cx.globalAlpha = .45; cx.drawImage(BG.ob[p.i], x - 48, Math.round(y) - 111); cx.globalAlpha = 1; }
+// a parte parada de cada objeto é desenhada uma vez e guardada
+const STILL = { brazier: 1, tomb: 1, spikes: 1, cross: 1, skull: 1, bones: 1 };
+function propStill(p, x, y) {
+  const D = '#120818';
+  if (p.k === 'brazier') { R(x - 3, y - 30, 6, 30, D); R(x - 2, y - 30, 4, 30, '#4a4058'); R(x - 2, y - 30, 1, 30, '#8a7ca0'); poly([[x - 11, y - 38], [x + 11, y - 38], [x + 6, y - 29], [x - 6, y - 29]], D); poly([[x - 10, y - 37], [x + 10, y - 37], [x + 5, y - 30], [x - 5, y - 30]], '#5c5070'); R(x - 8, y - 2, 16, 3, D); }
   if (p.k === 'tomb') { box34(x - 22, y + 2, 44, 16, 13, BG.stone); box34(x - 25, y - 10, 50, 17, 4, BG.stone); R(x - 2, y - 28, 4, 11, BG.stone[1]); R(x - 6, y - 25, 12, 3, BG.stone[1]); }
   if (p.k === 'spikes') for (let i = 0; i < 3; i++) { const X = x + i * 13 - 13, h = 40 + (p.s * (i + 3)) % 18; R(X - 2, y - h, 4, h, D); R(X - 1, y - h, 2, h, '#5a4438'); poly([[X - 3, y - h], [X, y - h - 9], [X + 3, y - h]], '#a89cb8'); if (i !== p.s % 3) { ell(X, y - h + 7, 6, 6, D); ell(X, y - h + 6, 5, 5, '#c8bca8'); R(X - 3, y - h + 5, 2, 3, D); R(X + 1, y - h + 5, 2, 3, D); R(X - 1, y - h + 12, 1, 7, '#8c1428'); } }
-  if (p.k === 'cage') { const s = Math.sin(T * .02 + p.s) * 3; R(x + 17, y - 92, 6, 93, D); R(x + 18, y - 91, 4, 91, '#54404c'); R(x + 18, y - 91, 1, 91, '#8a6c74'); R(x - 6, y - 93, 30, 6, D); R(x - 5, y - 92, 28, 4, '#6a5058'); R(x + s * .5, y - 88, 1, 16, '#8c80a0'); poly([[x - 13 + s, y - 60], [x + s, y - 74], [x + 13 + s, y - 60]], D); R(x - 13 + s, y - 60, 27, 36, 'rgba(8,2,14,.6)'); ell(x + s, y - 46, 5, 5, '#b8ac98'); R(x + s - 2, y - 47, 2, 2, D); R(x + s + 2, y - 47, 2, 2, D); R(x + s - 1, y - 41, 3, 12, '#a09484'); R(x + s - 5, y - 38, 11, 2, '#a09484'); R(x + s - 4, y - 34, 9, 2, '#a09484'); for (let i = 0; i < 5; i++) R(x - 13 + s + i * 6, y - 60, 2, 36, '#5c5070'); R(x - 15 + s, y - 25, 31, 4, '#40364e'); R(x - 14 + s, y - 61, 29, 2, '#7c7090'); }
   if (p.k === 'cross') { const t = (p.s % 5 - 2) * 2; limb(x, y, x + t, y - 44, 9, D); limb(x - 14 + t, y - 31, x + 14 + t, y - 33, 9, D); limb(x, y, x + t, y - 43, 6, '#4c465c'); limb(x - 13 + t, y - 31, x + 13 + t, y - 33, 6, '#4c465c'); limb(x - 2, y, x - 2 + t, y - 43, 1, '#8a809c'); }
   if (p.k === 'skull') { ell(x, y - 3, 5, 5, D); ell(x, y - 4, 4, 4, '#b8ac98'); R(x - 2, y - 4, 2, 2, D); R(x + 2, y - 4, 2, 2, D); R(x - 1, y - 1, 4, 2, '#8c8070'); }
   if (p.k === 'bones') { for (let i = 0; i < 4; i++) { const a = p.s + i * 1.3, u = Math.cos(a) * 8, v = Math.sin(a) * 2.5; limb(x - u, y - v, x + u, y + v, 3, D); limb(x - u, y - v - 1, x + u, y + v - 1, 1, '#a89c88'); } }
+}
+function drawProp(p) {
+  const x = Math.round(p.x), y = GY + p.z, D = '#120818'; if (!vis(x)) return; g = cx;
+  if (STILL[p.k] && !p.im) { const [c, k] = mkc(64, 84); g = k; propStill(p, 32, 76); p.im = c; g = cx; }
+  if (p.k === 'brazier') { cx.drawImage(p.im, x - 32, Math.round(y) - 76); flame(x, y - 37, 17, C().acc); }
+  if (p.r) shadow(x, p.z, p.k === 'tomb' ? 27 : p.r + 7, .4); g = cx;
+  if (p.im && p.k !== 'brazier') cx.drawImage(p.im, x - 32, Math.round(y) - 76);
+  if (p.k === 'ob') { const hid = P.z < p.z && P.z > p.z - 92 && Math.abs(P.x - x) < 28; if (hid) cx.globalAlpha = .45; cx.drawImage(BG.ob[p.i], x - 48, Math.round(y) - 111); cx.globalAlpha = 1; }
+  if (p.k === 'cage') { const s = Math.sin(T * .02 + p.s) * 3; R(x + 17, y - 92, 6, 93, D); R(x + 18, y - 91, 4, 91, '#54404c'); R(x + 18, y - 91, 1, 91, '#8a6c74'); R(x - 6, y - 93, 30, 6, D); R(x - 5, y - 92, 28, 4, '#6a5058'); R(x + s * .5, y - 88, 1, 16, '#8c80a0'); poly([[x - 13 + s, y - 60], [x + s, y - 74], [x + 13 + s, y - 60]], D); R(x - 13 + s, y - 60, 27, 36, 'rgba(8,2,14,.6)'); ell(x + s, y - 46, 5, 5, '#b8ac98'); R(x + s - 2, y - 47, 2, 2, D); R(x + s + 2, y - 47, 2, 2, D); R(x + s - 1, y - 41, 3, 12, '#a09484'); R(x + s - 5, y - 38, 11, 2, '#a09484'); R(x + s - 4, y - 34, 9, 2, '#a09484'); for (let i = 0; i < 5; i++) R(x - 13 + s + i * 6, y - 60, 2, 36, '#5c5070'); R(x - 15 + s, y - 25, 31, 4, '#40364e'); R(x - 14 + s, y - 61, 29, 2, '#7c7090'); }
   if (p.k === 'candles') for (let i = 0; i < 3; i++) { const X = x + i * 6 - 6, h = 5 + (p.s + i * 5) % 7; R(X - 2, y - h, 4, h, D); R(X - 1, y - h, 2, h, '#d8c8a8'); R(X - 1, y - h - 3 - (T + i * 7 >> 3 & 1), 2, 3, '#ffb040'); R(X, y - h - 2, 1, 1, '#fff8d0'); }
 }
 // escuridão com furos de luz: herói, fogo, tiros e portões iluminam o que está em volta
