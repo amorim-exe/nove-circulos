@@ -49,7 +49,7 @@ const mark = (x, z, w, h, c) => { g = cx; cx.globalAlpha = T % 6 < 4 ? .75 : .35
 function drawEnemyFull(e) {
   g = cx; const Y = e.y + e.z;
   if (e.st === 'spawn') { const k = e.t / 34, fy = GY + e.z; ell(e.x, fy, rnd(20 * k), 5, C().acc); ell(e.x, fy, rnd(14 * k), 3, '#fff'); glow(cx, e.x, Y - 14, 30 * k, C().acc, .7); if (e.t > 18) drawE(e, { flash: C().acc, a: (e.t - 18) / 18, noOut: 1 }); return; }
-  shadow(e.x, e.z, e.w + 6); drawE(e); if (e.boss && e.st === 'wind' && e.atk === 'gaze') glow(cx, e.x, Y - 84, 30 + e.t, '#d0ffb0', .7);
+  shadow(e.x, e.z, e.w + 6); if (e.grit > 0) glow(cx, e.x, Y - e.h * .5, e.h * .8, '#ff4028', .5 + .3 * Math.sin(T * .5)); drawE(e); if (e.boss && e.st === 'wind' && e.atk === 'gaze') glow(cx, e.x, Y - 84, 30 + e.t, '#d0ffb0', .7);
   if (e.st === 'wind' && !e.boss) text(cx, '!', e.x, Y - e.h - 6, '#ff5050', { f: 'm', al: 'c' });
   if (e.st === 'dazed' && !e.ex && e !== tgt) { const y = Math.max(Y - e.h - 8, camV + 74); for (let i = 0; i < 3; i++) { const a = T * .1 + i * 2.1; R(e.x + Math.cos(a) * 11, y + Math.sin(a) * 3, 2, 2, '#ffe060'); } }
 }

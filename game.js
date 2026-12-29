@@ -18,7 +18,7 @@ let Z = 52, dec = [];
 const camTo = () => { const w = W * zo, h = (H - 34) * zo, a = AW + 44 - w, b = GY + ZM + 56 - h; return [a < -44 ? (AW - w) / 2 : clamp(P.x + P.f * 26 - w / 2, -44, a), b < GY - 96 ? (b + GY - 96) / 2 : clamp(GY + P.z - 24 - h * .52, GY - 96, b)]; };
 // quanto mais inimigos vivos, mais longe a câmera
 const zoomTo = () => { const n = E.reduce((s, e) => s + (e.boss ? 7 : 1), 0); return Math.min((W < 540 ? 1.1 : 1.4) + clamp((n - 3) * .034, 0, .6), (AW + 100) / W, (ZM + 200) / (H - 34)); };
-const HORDE = () => Math.min(30, 15 + ci * 1.5 + loop * 3 | 0);
+const HORDE = () => Math.min(30, 18 + ci * 1.3 + loop * 3 | 0);
 const aF = o => { o.z ??= Z; fx.push(o); }, aP = o => { o.z ??= Z; pt.push(o); }, aH = o => { o.z ??= Z; hz.push(o); }, aS = o => { o.z ??= Z; o.vz ??= 0; pr.push(o); }, aO = o => { o.z ??= Z; orb.push(o); };
 
 /* ========== entrada ========== */
@@ -120,14 +120,14 @@ const ED = {
   seer: { hp: 46, s: .7, rg: 230, w: 11, h: 48, fly: 1, wd: 50, ac: 8, rc: 70, dmg: 9, c: 2, pts: 300 }, brute: { hp: 130, s: .55, rg: 48, w: 20, h: 54, wd: 46, ac: 14, rc: 56, dmg: 20, c: 3, pts: 500, armor: 40 },
 };
 const BA = { slam: [46, 16, 48], sweep: [36, 16, 40], fan: [36, 50, 42], breath: [46, 80, 52], columns: [36, 20, 44], waves: [42, 20, 66], leap: [26, 300, 46], charge: [48, 170, 34], rain: [36, 30, 56], coins: [40, 44, 52], skulls: [40, 30, 54], summon: [40, 10, 50], gaze: [62, 16, 58], blink: [18, 10, 4] };
-const hard = () => (save.brutal ? 1.65 : 1.15) * (1 + .4 * loop), scaleHp = () => .8 + ci * .1 + loop * .6;
-function spawn(ty, x, y, z = clamp(P.z + rand(-170, 170), 10, ZM - 8)) { const d = ED[ty], el = Math.random() < .07 + ci * .025 + loop * .1, hp = d.hp * scaleHp() * (el ? 2 : 1); E.push({ ty, d, x, z, y: d.fly ? (y || GY - rand(20, 60)) : (y || GY), vx: 0, vy: 0, f: sgn(P.x - x), hp, mx: hp, st: 'spawn', t: 0, a: rand(0, 99), cd: rand(20, 80), w: d.w, h: d.h, shield: ty === 'knight', fl: 0, poise: 0, el, dz: 0 }); }
+const hard = () => (save.brutal ? 1.95 : 1.4) * (1 + .4 * loop), scaleHp = () => 1.85 + ci * .08 + loop * .7;
+function spawn(ty, x, y, z = clamp(P.z + rand(-170, 170), 10, ZM - 8)) { const d = ED[ty], el = Math.random() < .11 + ci * .025 + loop * .1, hp = d.hp * scaleHp() * (el ? 2 : 1); E.push({ ty, d, x, z, y: d.fly ? (y || GY - rand(20, 60)) : (y || GY), vx: 0, vy: 0, f: sgn(P.x - x), hp, mx: hp, st: 'spawn', t: 0, a: rand(0, 99), cd: rand(20, 80), w: d.w, h: d.h, shield: ty === 'knight', fl: 0, poise: 0, el, dz: 0 }); }
 function spawnBoss() {
-  const b = BOSS[ci], hp = b.hp * 2.2 * (1 + ci * .05) * (1 + loop * .6), x = clamp(P.x + (P.x < AW / 2 ? 330 : -330), 120, AW - 120);
+  const b = BOSS[ci], hp = b.hp * 4.4 * (1 + loop * .6), x = clamp(P.x + (P.x < AW / 2 ? 330 : -330), 120, AW - 120);
   bossE = { boss: 1, z: clamp(P.z, 70, ZM - 70), ty: b.id, d: { pts: 5000 + ci * 1500, dmg: 17 + ci * 1.4, s: b.spd, fly: b.fly }, b, x, y: GY - 340, vx: 0, vy: 0, f: -1, hp, mx: hp, st: 'intro', t: 0, a: 0, w: b.w, h: b.h, fl: 0, poise: 0, dz: 0, cd: 50, show: 0, hits0: P.dmgT }; E.push(bossE);
   banner = { t: 0, a: b.t, b: b.n, boss: 1 }; Snd.set(C().root, 2);
 }
-const freeAt = () => E.filter(e => e.st === 'wind' || e.st === 'act').length < 4 + (ci > 1) + (ci > 4) + (ci > 6) + (E.length > 14) + (save.brutal ? 1 : 0) + loop;
+const freeAt = () => E.filter(e => e.st === 'wind' || e.st === 'act').length < 5 + (ci > 1) + (ci > 4) + (ci > 6) + (E.length > 14) + (save.brutal ? 1 : 0) + loop;
 
 function hurtE(e, dmg, kx, ky, o = {}) { const oz = Z; Z = e.z; const v = hurtE0(e, dmg, kx, ky, o); Z = oz; return v; }
 function hurtE0(e, dmg, kx, ky, o = {}) {
@@ -144,7 +144,13 @@ function hurtE0(e, dmg, kx, ky, o = {}) {
   if (e.boss) { e.poise += dmg; if (e.poise > e.mx * .2 && e.st !== 'act') { e.poise = 0; stun(e, 100); aF({ k: 'txt', x: e.x, y: e.y - e.h - 14, s: 'Atordoado!', c: '#ffe060', t: 0, l: 70 }); shake = 10; } if (e.hp <= 0) { e.hp = 0; e.st = 'dazed'; e.dz = 1e9; e.vx = 0; pr = pr.filter(p => !p.foe); hz = []; slow = 50; Snd.fx('roar'); shake = 14; } return 1; }
   if (e.hp <= 0) { kill(e, kx); return 1; }
   if (e.d.armor) { e.poise += dmg; if (e.poise < e.d.armor * scaleHp()) return 1; e.poise = 0; }
-  if (!e.roll && e.hp < e.mx * .3) { e.roll = 1; if (Math.random() < .5) { e.st = 'dazed'; e.dz = 230; e.vx = kx * .5; return 1; } }
+  if (!e.roll && e.hp < e.mx * .3) { e.roll = 1; if (Math.random() < .38) { e.st = 'dazed'; e.dz = 200; e.vx = kx * .5; return 1; } }
+  // golpe leve não para ataque já armado, e quem apanha demais se firma e revida: só o golpe pesado interrompe
+  if (o.sc && !o.hv && (e.d.fly || e.y > GY - 3)) {
+    if (e.grit > 0 || e.st === 'act' || (e.st === 'wind' && e.t > e.d.wd * .5)) { e.vx = kx * .25; return 1; }
+    e.ch = T - (e.lh || 0) < 60 ? e.ch + 1 : 1; e.lh = T;
+    if (e.ch > (e.el ? 2 : 4)) { e.ch = 0; e.grit = 75; e.vx = 0; e.st = 'wind'; e.t = Math.round(e.d.wd * .25); return 1; }
+  }
   e.vx = kx; if (ky) e.vy = ky; else if (e.y < GY - 2 && !e.d.fly) e.vy = -2.4; stun(e, o.hv ? 34 : 22); return 1;
 }
 function blood(x, z, r) { dec.push({ x: x + rand(-12, 12), z: clamp(z + rand(-5, 5), 0, ZM + 4), r: rand(r * .5, r), s: Math.random() }); if (dec.length > 70) dec.shift(); }
@@ -232,7 +238,7 @@ function upExec() {
   if (x.k === 'pun' && x.t === D - 8) Snd.fx('heavy');
   if (x.t < D) return;
   P.st = 'idle'; P.ex = null; shake = e.boss ? 18 : 8; hitstop = 8; const v = x.k === 'abs'; Snd.fx(v ? 'absolve' : 'punish'); aF({ k: 'ring', x: e.x, y: e.y - e.h / 2, t: 0, l: 26, c: v ? '#ffe070' : '#ff3050' });
-  if (v) { P.abs++; heal(e.boss ? 60 : 14); P.mana = 100; burst(e.x, e.y - e.h / 2, 40, ['#fff', '#ffe070', '#80f0ff'], 5); } else { P.pun++; P.fury = Math.min(100, P.fury + (e.boss ? 60 : 24)); burst(e.x, e.y - e.h / 2, 50, ['#ff3050', '#ff8060', C().acc], 7); }
+  if (v) { P.abs++; heal(e.boss ? 60 : 10); P.mana = 100; burst(e.x, e.y - e.h / 2, 40, ['#fff', '#ffe070', '#80f0ff'], 5); } else { P.pun++; P.fury = Math.min(100, P.fury + (e.boss ? 60 : 24)); burst(e.x, e.y - e.h / 2, 50, ['#ff3050', '#ff8060', C().acc], 7); }
   addCombo(5); if (e.boss) { bossDown(e, v); return; } addScore(e.d.pts * (v ? .5 : 1), e.x, e.y - e.h - 12); kill(e, P.f * 4);
 }
 function bossDown(e, v) {
@@ -253,10 +259,11 @@ const wave = (x, dir, dmg, v = 3.6) => aH({ k: 'wave', x, dir, v, t: 0, dmg });
 function upEnemy(e) {
   Z = e.z; e.a++; if (e.fl > 0) e.fl--; if (e.ex) return; const d = e.d, dx = P.x - e.x, ad = Math.abs(dx), alive = P.st !== 'dead';
   if (e.boss) return upBoss(e);
+  if (e.grit > 0) e.grit--;
   if (e.st === 'spawn') { if (++e.t > 34) { e.st = 'move'; e.t = 0; burst(e.x, e.y - 10, 12, [C().acc, '#fff'], 3); } return; }
   if (e.st === 'dazed') { e.vx *= .85; if (d.fly) e.y += (GY - 4 - e.y) * .1; else phys(e); e.x += d.fly ? e.vx : 0; if (--e.dz <= 0) { e.st = 'move'; e.hp = Math.max(e.hp, e.mx * .3); } return; }
   if (e.st === 'stun') { if (d.fly) { e.x += e.vx; e.y = Math.min(GY - 2, e.y + e.vy); e.vx *= .9; e.vy *= .9; } else { e.vx *= .94; phys(e); } if (--e.t <= 0 && (d.fly || onG(e))) { e.st = 'move'; e.cd = Math.min(e.cd, 24); } clampE(e); return; }
-  const sp = d.s * (1 + ci * .035) * (e.el ? 1.2 : 1);
+  const sp = d.s * (1.12 + ci * .035) * (e.el ? 1.2 : 1);
   if (e.st === 'move') {
     e.f = sgn(dx); e.cd--; let go = ad > d.rg * .8 ? sgn(dx) : ad < (d.fly ? d.rg * .5 : 14) ? -sgn(dx) * .7 : 0;
     // em horda, quem ainda não vai atacar cerca o herói em vez de fazer fila
@@ -264,12 +271,12 @@ function upEnemy(e) {
     e.vx += (go * sp - e.vx) * .12; const dz = P.z - e.z, wz = ring0 ? hz0 : dz; let gz = Math.abs(wz) > 5 ? sgn(wz) * .85 * Math.min(sp, 1.8) : 0; for (const o of E) if (o !== e && !o.boss && Math.abs(o.x - e.x) < 24 && Math.abs(o.z - e.z) < 14) gz += (e.z > o.z || (e.z === o.z && e.a > o.a) ? 1 : -1) * .5; e.z = clamp(e.z + gz, 4, ZM); if (gz && !go) e.vx *= .9; if (d.fly) { e.x += e.vx; const ty = GY - (e.ty === 'imp' ? 26 : 6) + Math.sin(e.a * .05) * 8; e.y += clamp(Math.min(GY - 4, ty) - e.y, -1.2, 1.2); } else phys(e);
     if (e.ty === 'seer' && ad < 60 && Math.random() < .03) { burst(e.x, e.y - 20, 14, ['#9a58f0', '#60ffd0'], 3); e.x = clamp(P.x + pick([-1, 1]) * rand(130, 200), L.ar * AW + 30, (L.ar + 1) * AW - 30); e.z = clamp(P.z + rand(-60, 60), 8, ZM - 4); burst(e.x, e.y - 20, 14, ['#9a58f0', '#60ffd0'], 3); }
     if (alive && e.cd <= 0 && ad < d.rg * 1.15 && Math.abs(dz) < (d.fly ? 60 : 13) && freeAt()) { e.st = 'wind'; e.t = 0; e.vx = 0; }
-  } else if (e.st === 'wind') { if (e.t < d.wd * .6) e.f = sgn(dx); if (!d.fly) { e.vx *= .8; phys(e); } if (++e.t >= d.wd) { e.st = 'act'; e.t = 0; e.hd = 0; act(e); } }
+  } else if (e.st === 'wind') { if (e.t < d.wd * .6) e.f = sgn(dx); if (!d.fly) { e.vx *= .8; phys(e); } if (++e.t >= d.wd * .9) { e.st = 'act'; e.t = 0; e.hd = 0; act(e); } }
   else if (e.st === 'act') {
     e.t++; if (!d.fly) phys(e); if (e.ty === 'hound') e.vx = e.f * 5.4; else e.vx *= .85;
     const rg = { damned: [0, 34, -36], hound: [-8, 24, -26], knight: [-4, 46, -48], brute: [0, 58, -56] }[e.ty]; if (rg && !e.hd && e.t > 2) { const a = e.f > 0 ? e.x + rg[0] : e.x - rg[1], b = e.f > 0 ? e.x + rg[1] : e.x - rg[0]; if (pBox(a, b, e.y + rg[2], e.y + 4, e.z, e.ty === 'brute' ? 22 : 15)) { e.hd = 1; hurtP(d.dmg * (1 + ci * .05), e.f); } }
     if (e.t >= d.ac) { e.st = 'rec'; e.t = 0; }
-  } else if (e.st === 'rec') { e.vx *= .85; if (!d.fly) phys(e); if (++e.t > d.rc) { e.st = 'move'; e.cd = rand(14, 56) - ci * 2; } }
+  } else if (e.st === 'rec') { e.vx *= .85; if (!d.fly) phys(e); if (++e.t > d.rc) { e.st = 'move'; e.cd = rand(8, 38) - ci * 1.5; } }
   clampE(e);
 }
 function clampE(e) { if (!e.boss && !e.d.fly) bump(e, 5); e.x = clamp(e.x, L.ar * AW + 16, (L.ar + 1) * AW - 16); }
@@ -279,7 +286,7 @@ function act(e) {
   if (e.ty === 'hound') { e.vy = -3.4; e.vx = e.f * 5.4; } if (e.ty === 'knight') e.vx = e.f * 4; if (e.ty === 'damned') e.vx = e.f * 3; if (e.ty === 'brute') { shake = 7; Snd.fx('slam'); ring(e.x + e.f * 36, GY); wave(e.x + e.f * 40, e.f, D * .7); }
 }
 function upBoss(e) {
-  const b = e.b, dx = P.x - e.x, ad = Math.abs(dx), D = e.d.dmg, A0 = L.ar * AW, A1 = A0 + AW, sp = (e.ph2 ? .72 : .9) * (save.brutal ? .88 : 1), cy = e.y - e.h * .6; e.show += (e.hp - e.show) * .1;
+  const b = e.b, dx = P.x - e.x, ad = Math.abs(dx), D = e.d.dmg, A0 = L.ar * AW, A1 = A0 + AW, sp = (e.ph2 ? .66 : .8) * (save.brutal ? .88 : 1), cy = e.y - e.h * .6; e.show += (e.hp - e.show) * .1;
   if (e.st === 'intro') { e.t++; if (e.y < GY) { e.vy += .5; e.y = Math.min(GY, e.y + e.vy); if (e.y >= GY) { shake = 16; Snd.fx('slam'); ring(e.x, GY); Snd.fx('roar'); } } if (e.t > 105) { e.st = 'move'; e.t = 0; } return; }
   if (e.st === 'dazed') { e.y += (GY - e.y) * .2; return; }
   if (e.st === 'stun') { e.y += (GY - e.y) * .2; e.vx = 0; if (--e.t <= 0) { e.st = 'move'; e.cd = 20; } return; }
@@ -304,7 +311,7 @@ function upBoss(e) {
     if (k === 'gaze' && t === 0) { Snd.fx('perfect'); if (!calm) flashS = { c: '#d0ffb0', t: 12 }; if (P.f === sgn(e.x - P.x) && P.st !== 'dash') { P.stun = 62; P.st = 'idle'; P.at = null; P.inv = 0; aF({ k: 'txt', x: P.x, y: P.y - 50, s: 'Petrificado', c: '#c0d0c0', t: 0, l: 60 }); e.st = 'wind'; e.atk = 'sweep'; e.t = 0; } else addScore(300, P.x, P.y - 40); }
     if (k === 'blink') { if (t === 0) { burst(e.x, cy, 30, [C().acc, '#fff'], 5); aF({ k: 'bghost', e: { ...e }, x: e.x, y: e.y, t: 0, l: 24 }); e.x = clamp(P.x - P.f * 74, A0 + 50, A1 - 50); e.z = clamp(P.z, 6, ZM - 2); e.f = sgn(P.x - e.x); burst(e.x, cy, 30, [C().acc, '#fff'], 5); Snd.fx('dash'); } if (t >= 8) { e.st = 'wind'; e.atk = 'sweep'; e.t = 10; } }
     if (e.st === 'act' && e.t >= BA[k][1]) { e.st = 'rec'; e.t = 0; }
-  } else if (e.st === 'rec') { e.vx = 0; e.y += (GY - e.y) * .3; if (++e.t > BA[e.atk][2] * sp) { e.st = 'move'; e.cd = rand(14, 44) * sp; } }
+  } else if (e.st === 'rec') { e.vx = 0; e.y += (GY - e.y) * .3; if (++e.t > BA[e.atk][2] * sp) { e.st = 'move'; e.cd = rand(8, 30) * sp; } }
   e.x = clamp(e.x, A0 + 40, A1 - 40);
 }
 
@@ -343,7 +350,7 @@ function title() {
 }
 const CTRL = [['Andar nas 4 direções', 'WASD ou setas'], ['Pular, pulo duplo', 'Espaço'], ['Foice, 4 golpes', 'J ou Z'], ['Golpe pesado, quebra escudo', 'K ou X'], ['Lançar para o ar', 'O ou B'], ['Girar a foice', 'J J K'], ['Mergulho', 'K no ar'], ['Esquiva', 'L, C ou Shift'], ['Cruz', 'I ou V'], ['Fúria, pontos em dobro', 'U ou F'], ['Absolver: cura', 'E'], ['Punir: pontos e fúria', 'Q'], ['Ver o mapa', 'Tab'], ['Pausa, som', 'Esc, M']];
 const CTRLP = () => [['Andar em qualquer direção', 'Analógico ou direcional'], ['Pular, pulo duplo', lbl('jump')], ['Foice, 4 golpes', lbl('atk')], ['Golpe pesado, quebra escudo', lbl('hvy')], ['Lançar para o ar', lbl('up')], ['Girar a foice', `${lbl('atk')} 2x, ${lbl('hvy')}`], ['Mergulho', `${lbl('hvy')} no ar`], ['Esquiva', lbl('dash')], ['Cruz', lbl('cross')], ['Fúria, pontos em dobro', ps ? 'R3 (apertar o analógico)' : 'RS (apertar o analógico)'], ['Absolver: cura', lbl('abs')], ['Punir: pontos e fúria', lbl('pun')], ['Ver o mapa', ps ? 'Create, L3 ou touchpad' : 'View ou LS'], ['Pausa', lbl('start')]];
-function help(back) { const CL = pd || gpI >= 0 ? CTRLP() : CTRL; show(`<div class="panel"><h2>Controles</h2><dl>${CL.map(c => `<div><dt>${c[0]}</dt><dd>${c[1]}</dd></div>`).join('')}</dl><p>Ache os dois selos para abrir o portão do chefe. Alinhe com o inimigo na profundidade para acertar. Golpes seguidos e variados sobem o multiplicador e o estilo. Levar dano corta o combo pela metade. ${gpI >= 0 ? 'Controle conectado.' : 'Para jogar no controle, ligue o cabo ou o Bluetooth e aperte qualquer botão.'}</p><div class="menu"><button data-do="${back}">Voltar</button></div></div>`); }
+function help(back) { const CL = pd || gpI >= 0 ? CTRLP() : CTRL; show(`<div class="panel"><h2>Controles</h2><dl>${CL.map(c => `<div><dt>${c[0]}</dt><dd>${c[1]}</dd></div>`).join('')}</dl><p>Ache os dois selos para abrir o portão do chefe. Alinhe com o inimigo na profundidade para acertar. Quem brilha em vermelho se firmou e vai revidar: esquive ou use o golpe pesado. Golpes seguidos e variados sobem o multiplicador e o estilo. Levar dano corta o combo pela metade. ${gpI >= 0 ? 'Controle conectado.' : 'Para jogar no controle, ligue o cabo ou o Bluetooth e aperte qualquer botão.'}</p><div class="menu"><button data-do="${back}">Voltar</button></div></div>`); }
 function pause() { if (mode !== 'play' || P.st === 'dead') return; mode = 'pause'; pauseUI(); }
 function pauseUI() { const rs = Object.keys(P.rel); show(`<div class="panel"><h2>Pausa</h2><p>${C().n}. ${fmt(P.score)} pontos.</p>${rs.length ? `<p class="rel">${rs.map(k => `<span style="--c:${RELICS[k][2]}">${RELICS[k][0]}${P.rel[k] > 1 ? ' x' + P.rel[k] : ''}</span>`).join('')}</p>` : ''}<div class="menu"><button data-do="res">Voltar ao jogo</button><button data-do="helpP" class="q">Controles</button><button data-do="muteP" class="q">Som: ${Snd.muted ? 'desligado' : 'ligado'}</button>${gpI >= 0 ? `<button data-do="vib" class="q">Vibração: ${save.novib ? 'desligada' : 'ligada'}</button>` : ''}<button data-do="title" class="q">Sair para o início</button></div></div>`); }
 function resume() { ov.hidden = true; ov.innerHTML = ''; pad.hidden = false; mode = 'play'; }
