@@ -1,6 +1,6 @@
 <div align="center">
 
-![Nove Círculos](docs/capa.png)
+[![Nove Círculos](docs/capa.png)](https://amorim-exe.github.io/nove-circulos/)
 
 # Nove Círculos
 
@@ -8,6 +8,8 @@
 
 Hack and slash em pixel art, inspirado no *Inferno* de Dante.<br>
 Hordas, combos, rock pesado e nove chefes entre você e a saída.
+
+[![Jogar agora](https://img.shields.io/badge/%E2%96%B6%20JOGAR%20AGORA-e02840?style=for-the-badge)](https://amorim-exe.github.io/nove-circulos/)
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-puro-f7df1e?style=for-the-badge&logo=javascript&logoColor=black)
 ![Dependências](https://img.shields.io/badge/depend%C3%AAncias-zero-8c1430?style=for-the-badge)
@@ -41,7 +43,9 @@ Se vencer Lúcifer, o inferno recomeça. Mais fundo, e pior.
 
 ## Como jogar
 
-Não há nada para instalar nem compilar.
+**No navegador:** [amorim-exe.github.io/nove-circulos](https://amorim-exe.github.io/nove-circulos/). Não há nada para instalar.
+
+**No seu computador:** baixe o repositório, sem etapa de build.
 
 ```bash
 git clone https://github.com/amorim-exe/nove-circulos.git
