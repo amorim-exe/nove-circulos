@@ -368,6 +368,8 @@ function upBoss(e) {
 function next() { if (ci === 8) { ending(); return; } load(ci + 1); }
 
 /* ========== passo da simulação ========== */
+// passos dentro do rio levantam sangue
+function wade(o, every) { if (T % every || Math.abs(o.vx || 0) + Math.abs(o.vz || 0) < .5 || o.y < GY - 3 || !inRiv(o.x, o.z)) return; const z = Z; Z = o.z; burst(o.x, GY - 1, o === P ? 4 : 2, ['#b41c34', '#8c1026', '#ff6078'], 1.5); Z = z; }
 function step() {
   T++; if (uiT > 0) uiT--; if (shake > 0) shake *= .86; if (shake < .4) shake = 0; if (flashS && --flashS.t <= 0) flashS = null;
   if (wipe) { wipe += wipe < 0 ? 2 : -2; if (wipe === 0 && L.go) { passDoor(); return; } }
@@ -385,6 +387,7 @@ function step() {
   for (const h of hz) { Z = h.z; h.t++; if (h.k === 'col') { if (h.t === 0) Snd.fx('fire'); if (h.t > 0 && h.t < 22) { if (h.t % 3 === 0) burst(h.x, GY, 2, [h.c, '#fff'], 4); if (pBox(h.x - h.w, h.x + h.w, GY - 105, GY + 2, h.z, 15)) hurtP(h.dmg, sgn(P.x - h.x)); } h.end = h.t > 28; } if (h.k === 'wave') { h.x += h.dir * h.v; if (T % 2) aP({ x: h.x, y: GY - 2, vx: -h.dir, vy: rand(-3, -1), l: 12, c: C().gr[0], s: 2, g: .2 }); if (pBox(h.x - 9, h.x + 9, GY - 19, GY + 2, h.z, 24)) hurtP(h.dmg, h.dir); h.end = h.t > 130 || h.x < L.ar * AW || h.x > (L.ar + 1) * AW; } if (h.k === 'drop') { if (h.t > 0) { h.y = GY - 340 + h.t * 11; if (pBox(h.x - 7, h.x + 7, h.y - 10, h.y + 8, h.z, 12)) hurtP(h.dmg, 1); if (h.y > GY) { h.end = 1; burst(h.x, GY, 9, [C().acc, '#fff'], 3); } } } } hz = hz.filter(h => !h.end);
   for (const v of L.vents) { const t = (T + v.o) % 260; v.t = t; if (t > 214 && t < 246 && pBox(v.x - 9, v.x + 9, GY - 62, GY + 2, v.z, 13)) hurtP(9, sgn(P.x - v.x)); }
   for (const o of orb) { o.t++; if (o.t > 24) o.z += (P.z - o.z) * .12; if (o.t < 24) { o.vy += .3; o.x += o.vx; o.y = Math.min(GY - 4, o.y + o.vy); } else { const a = Math.atan2(P.y - 20 - o.y, P.x - o.x), s = Math.min(9, (o.t - 20) * .3); o.x += Math.cos(a) * s; o.y += Math.sin(a) * s; if (Math.hypot(P.x - o.x, P.y - 20 - o.y) < 12 && P.st !== 'dead') { o.end = 1; if (o.k === 'hp') { heal(12); Snd.fx('absolve'); } else { P.score += 10 * mult(); soul(1); Snd.fx('soul'); } } } } orb = orb.filter(o => !o.end);
+  wade(P, 5); for (const e of E) wade(e, 9);
   for (const p of pt) { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.l--; if (p.y > GY && p.g) { p.y = GY; p.vy *= -.4; p.vx *= .7; } } pt = pt.filter(p => p.l > 0);
   for (const f of fx) { f.t++; if (f.k === 'corpse') { f.x += f.vx; f.y += f.vy; f.vy += .35; } if (f.k === 'num') { f.x += f.vx; f.y -= 1.1 - f.t * .025; } if (f.k === 'txt') f.y -= .5; } fx = fx.filter(f => f.t < f.l);
   Z = P.z; const z0 = zo; zo += clamp((zoomTo() - zo) * .03, -.004, .008); cam -= W * (zo - z0) / 2; camV -= (H - 34) * (zo - z0) * .52; look.x += (look.tx - look.x) * .16; look.y += (look.ty - look.y) * .16; const c = camTo(), ck = Math.hypot(look.tx, look.ty) > .05 ? .16 : .1; cam += (c[0] - cam) * ck; camV += (c[1] - camV) * (ck + .02);

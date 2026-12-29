@@ -14,6 +14,9 @@ const Snd = (() => {
     gtL = amp(16, -.75, .3, 3300); gtR = amp(16, .75, .3, 3000); bassB = amp(5, 0, .4, 900); lead = amp(12, .12, .2, 3800);
     const dl = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(); dl.delayTime.value = .33; fb.gain.value = .35; wet.gain.value = .07; lead.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(mus);
     nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // chuva: ruído contínuo e baixo, um grave de fundo e um chiado agudo
+    const rb = ac.createBuffer(2, ac.sampleRate * 5, ac.sampleRate); for (let c = 0; c < 2; c++) { const w = rb.getChannelData(c), F = ac.sampleRate / 4 | 0, N = w.length; const x = new Float32Array(N + F); for (let i = 0; i < N + F; i++) x[i] = (Math.random() * 2 - 1) * (Math.random() < .002 ? 2.2 : .6); for (let i = 0; i < N; i++) { const k = i < F ? i / F : 1; w[i] = x[i] * Math.sqrt(k) + (i < F ? x[N + i] * Math.sqrt(1 - k) : 0); } }
+    const rs = ac.createBufferSource(); rs.buffer = rb; rs.loop = true; for (const [ty, fr, v] of [['lowpass', 700, .5], ['bandpass', 5200, .16]]) { const fl = ac.createBiquadFilter(), q = ac.createGain(); fl.type = ty; fl.frequency.value = fr; q.gain.value = v; rs.connect(fl); fl.connect(q); q.connect(out); } rs.start();
     next = ac.currentTime + .1;
   }
   function tone(a, b, d, v, type = 'square', when = 0, dst = out, atk = .004) {

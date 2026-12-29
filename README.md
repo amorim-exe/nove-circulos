@@ -35,6 +35,7 @@ Se vencer Lúcifer, o inferno recomeça. Mais fundo, e pior.
 - **Mapas ramificados.** Cada descida sorteia salas, selos, desafios e altares.
 - **11 relíquias.** Cruzes extras, esquiva que corta, onda no quarto golpe. Elas acumulam.
 - **Morrer também rende.** Inimigos e chefes soltam almas. Gaste no altar em melhorias que ficam para sempre e em dois heróis novos: o **Ceifador**, que se cura a cada morte, e a **Exilada**, mais rápida e com esquiva dupla.
+- **Chuva e rios de sangue.** Chove nos nove círculos, e cada sala é cortada por um rio de sangue que corre e espirra quando você pisa.
 - **Trilha própria.** O rock é sintetizado na hora pelo navegador, com uma tonalidade para cada círculo.
 - **Modo Brutal.** Para quem achou o normal educado demais. Pontos x1,5.
 

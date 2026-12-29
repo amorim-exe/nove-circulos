@@ -17,7 +17,7 @@ function weather(c, fr) {
   const k = C().wx, n = fr ? 26 : 34, top = mode === 'title', gl2 = top ? gl : H, v0 = top ? 0 : camV * (fr ? 1 : .8); g = cx; for (let i = 0; i < n; i++) { const s = (i * 97.13) % 1000, m = (v, w) => ((v % w) + w) % w; let x, y;
     if (k === 'ember') { x = m(s * 7 + Math.sin(T * .02 + i) * 20 - c * (fr ? 1 : .5), W); y = H - m(s * 3 + v0 + T * (.4 + i % 5 * .15), H); R(x, y, 1 + i % 2, 1 + i % 2, i % 3 ? '#ffb040' : '#ff5030'); }
     else if (k === 'snow') { x = m(s * 7 - T * .5 - c * (fr ? 1 : .5) + Math.sin(T * .02 + i) * 8, W); y = m(s * 3 - v0 + T * (.5 + i % 4 * .2), H); R(x, y, 1 + i % 2, 1 + i % 2, '#ffffff'); }
-    else if (k === 'rain') { x = m(s * 7 - T * 2 - c, W); y = m(s * 3 - v0 + T * 7, H); R(x, y, 1, 7, i % 2 ? '#e8ff80' : '#90b030'); }
+    else if (k === 'rain') return; // a Gula usa a chuva geral, na cor dela
     else if (k === 'wind') { x = m(s * 7 + T * (4 + i % 4) - c, W + 40) - 40; y = m(s * 3 - v0 + Math.sin(T * .03 + i) * 14, gl2); if (i % 3) R(x, y, 16 + i % 12, 1, '#ffc0e0'); else { R(x, y, 3, 2, '#ff5090'); R(x + 1, y - 1, 2, 1, '#ffb0d0'); } }
     else if (k === 'mist') { x = m(s * 7 + T * (.2 + i % 3 * .1) - c * .6, W + 160) - 160; y = top ? gl - 6 - (i * 13 % 60) : m(i * 47 - v0, H); if (i % 3 === 0) { cx.globalAlpha = .13; R(x, y, 90 + i * 3, 4, '#d0ffff'); R(x + 14, y - 3, 60, 3, '#d0ffff'); cx.globalAlpha = 1; } else if (i % 3 === 1) R(m(s * 5 - c * .5, W), m(s * 2 - v0 - T * .25, gl2), 1, 2, '#c0fff0'); }
     else { x = m(s * 7 - c * .5, W); y = m(s * 3 - v0 - T * .15, gl2); const q = (T + i * 23) % 90; if (q < 16) { const r = q < 8 ? 1 : 2; R(x - r, y, r * 2 + 1, 1, '#fff'); R(x, y - r, 1, r * 2 + 1, C().rim); } } }
@@ -28,10 +28,29 @@ function arc(f) {
   const c = P.fT > 0 ? ['#ff5020', '#ffe080'] : [C().acc, '#ffffff']; for (let j = 0; j < n; j++) { poly([o[j], o[j + 1], i[j + 1], i[j]], c[0]); poly([o[j], o[j + 1], i2[j + 1], i2[j]], c[1]); }
 }
 let shY = 0; const vy = () => Math.round(camV) + shY;
+// correnteza: riscos claros e coágulos que descem o rio
+function river(c) {
+  const q = L.room, w = q.riv.w, sp = ZM + 60, y0 = GY - vy(); g = cx; if (rivX(q, MID) + 90 < c || rivX(q, MID) - 90 > c + W) return;
+  for (let i = 0; i < 64; i++) { const u = (i * .618) % 1 * 2 - 1, z = (i * 83.7 + T * (.5 + (1 - u * u) * .55) * (calm ? .4 : 1)) % sp - 24, y = z + y0; if (Math.abs(z - MID) < BRID + 7 || y < -8 || y > H) continue; const x = rivX(q, z) - c + u * (w - 8);
+    if (i % 7 === 0) { R(x - 2, y, 5, 3, '#3c0512'); R(x - 1, y, 3, 1, '#b41c34'); } else { R(x, y, i % 3 ? 1 : 2, 5 + i % 6, i % 3 ? '#d83450' : '#ff6a7c'); if (i % 4 === 0) R(rivX(q, z + 5) - c + u * (w - 8), y + 5, 1, 3, '#a81830'); } }
+}
+// chuva: riscos inclinados na frente de tudo e respingos no chão (vermelhos dentro do rio)
+const RAIN = { rain: ['#e8ff80', '#90b030'], snow: ['#e8f4ff', '#a8c8f0'], ember: ['#d8c8e0', '#9088b0'] };
+function rainFall(c) {
+  const [a, b] = RAIN[C().wx] || ['#d0dcff', '#8898d0'], top = mode === 'title', n = Math.round(W * H / (calm ? 5200 : 2100)), m = (v, w) => ((v % w) + w) % w, v0 = top ? 0 : camV; g = cx; cx.globalAlpha = .62;
+  for (let i = 0; i < n; i++) { const s = (i * 97.13) % 1000, f = 9 + i % 4 * 1.5, l = 5 + i % 4 * 2, t = T * f, x = m(s * 7 - t * .28 - c, W + 20) - 10, y = m(s * 3.7 - v0 + t, H + 20) - 14; g.fillStyle = i % 3 ? b : a; g.fillRect(rnd(x), rnd(y), 1, l); g.fillRect(rnd(x) + 1, rnd(y) - l + 1, 1, l); }
+  cx.globalAlpha = 1;
+}
+function rainHit(c) {
+  const [a] = RAIN[C().wx] || ['#d0dcff'], q = L.room, n = Math.round(W * H / (calm ? 9000 : 3600)), y0 = GY - vy(); g = cx;
+  for (let i = 0; i < n; i++) { const t = T + i * 7, k = t / 14 | 0, h = Math.sin(k * 12.9898 + i * 78.233) * 43758.5453, u = h - Math.floor(h), h2 = u * 917.31, v = h2 - Math.floor(h2), x = c + u * W, z = camV - GY + v * H; if (z < 0 || z > ZM + 14 || x < 0 || x > AW) continue; const f = t % 14, red = inRiv(x, z), X = x - c, Y = z + y0; cx.globalAlpha = .6 * (1 - f / 14); const e = f / 3 | 0;
+    const k2 = red ? '#ff6078' : a; if (f < 3) R(X, Y - 2, 1, 2, k2); else { R(X - 1 - e, Y - (f < 8 ? 1 : 0), 2, 1, k2); R(X + e, Y - (f < 8 ? 1 : 0), 2, 1, k2); if (f < 7) R(X, Y - 3, 1, 1, k2); } }
+  cx.globalAlpha = 1;
+}
 const vis = x => x > cam - 170 && x < cam + W + 170;
 function bgDraw(c) {
   const off = mode !== 'title' && L ? L.room.off : 0;
-  if (mode !== 'title' && L && L.room.bg) { const im = L.room.bg, x = c + RX, y = vy() - GY + RY; cx.fillStyle = '#05020a'; cx.fillRect(0, 0, W, H); cx.drawImage(im, -x, -y); storm(); weather(c, 0); return; }
+  if (mode !== 'title' && L && L.room.bg) { const im = L.room.bg, x = c + RX, y = vy() - GY + RY; cx.fillStyle = '#05020a'; cx.fillRect(0, 0, W, H); cx.drawImage(im, -x, -y); river(c); storm(); rainHit(c); weather(c, 0); return; }
   cx.drawImage(BG.sky, 0, 0); const lay = (im, k) => { let x = Math.round(-(((c + off) * k) % TW)); if (x > 0) x -= TW; for (; x < W; x += TW) cx.drawImage(im, x, 0); }; lay(BG.far, .16); weather(c, 0); lay(BG.mid, .42);
   let x = -Math.round(c + off) % TW; if (x > 0) x -= TW; for (; x < W; x += TW) cx.drawImage(BG.ground, x, gl - 6);
 }
@@ -105,7 +124,7 @@ function render() {
   }
   if (tgt) { const y = Math.max(tgt.y + tgt.z - tgt.h - 8, camV + 78), s = pd ? [lbl('abs') + ' absolver', lbl('pun') + ' punir'] : touch ? ['Absolver', 'Punir'] : ['E absolver', 'Q punir']; text(cx, s[0], tgt.x - 5, y, '#ffe880', { al: 'r' }); text(cx, s[1], tgt.x + 5, y, '#ff7080'); }
   for (const a of alt) { const [n, d, k] = RELICS[a.k], y = GY + a.z - 72, nr = nearAlt() === a; if (nr) { text(cx, n + (rel(a.k) ? ' ' + 'I'.repeat(Math.min(3, rel(a.k) + 1)) : ''), a.x, y - 30, k, { f: 'm', al: 'c' }); text(cx, d, a.x, y - 14, '#ffe8c0', { al: 'c' }); text(cx, pd ? lbl('abs') + ' pegar' : touch ? 'Absolver: pegar' : 'E pegar', a.x, y, '#80ffb0', { al: 'c' }); } else if (!nearAlt()) text(cx, n, a.x, y + 8, k, { al: 'c' }); }
-  cx.restore(); weather(cam, 1); W = W0; H = H0; cx = cxH; hud(); if (flashS) { cx.globalAlpha = Math.min(.5, flashS.t / 16); cx.fillStyle = flashS.c; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1; }
+  cx.restore(); weather(cam, 1); rainFall(cam); W = W0; H = H0; cx = cxH; hud(); if (flashS) { cx.globalAlpha = Math.min(.5, flashS.t / 16); cx.fillStyle = flashS.c; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1; }
   if (wipe) { const k = wipe > 0 ? wipe / 24 : 1 + wipe / 24; cx.fillStyle = '#0a0412'; const n = 12, h = H / n; for (let i = 0; i < n; i++) cx.fillRect(i & 1 ? W * (1 - k) : 0, i * h | 0, W * k + 1, h + 1); }
 }
 
@@ -157,5 +176,5 @@ function titleDraw() {
   T++; const c = T * .25, gy = gl + 70; bgDraw(c); glow(cx, W * .76, gy - 200, 150, '#ff70b0', .45); sprite(cx, W * .76, gy + 46, -1, () => DRAW.lucifer(T, -.12 - .1 * Math.sin(T * .03), C().skin, { ph2: 1 }), { sc: 2, big: 1 });
   const ly = gy + 22; // o rochedo do herói: os chifres ficam abaixo do subtítulo
   g = cx; poly([[-5, H], [-5, ly - 8], [W * .1, ly - 14], [W * .42, ly - 10], [W * .47, ly], [W * .44, ly + 34], [W * .49, H]], '#241038'); poly([[-5, ly - 8], [W * .1, ly - 14], [W * .42, ly - 10], [W * .47, ly], [W * .1, ly - 6], [-5, ly]], C().gr[0]);
-  const b = Math.sin(T * .06), q = { hip: 0, lean: 0, f1: [6, 0], f2: [-6, 0], h1: [9, -18 + b], h2: [5, -13 + b], sa: -72 + b * 2, cape: Array.from({ length: 7 }, (_, i) => [-3 - i * 4.4, -27 + i * 2.6 + Math.sin(T * .12 + i * .8) * i * .6]) }; sprite(cx, W * .36, ly - 9, 1, () => drawHero(q, save.hero), { sc: 2, out: HERO[save.hero].out }); weather(c, 1);
+  const b = Math.sin(T * .06), q = { hip: 0, lean: 0, f1: [6, 0], f2: [-6, 0], h1: [9, -18 + b], h2: [5, -13 + b], sa: -72 + b * 2, cape: Array.from({ length: 7 }, (_, i) => [-3 - i * 4.4, -27 + i * 2.6 + Math.sin(T * .12 + i * .8) * i * .6]) }; sprite(cx, W * .36, ly - 9, 1, () => drawHero(q, save.hero), { sc: 2, out: HERO[save.hero].out }); weather(c, 1); rainFall(c);
 }
