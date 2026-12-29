@@ -34,6 +34,7 @@ Se vencer Lúcifer, o inferno recomeça. Mais fundo, e pior.
 - **Absolver ou punir.** Inimigos enfraquecidos esperam sua decisão. Absolver cura. Punir dá pontos e fúria. O final presta atenção.
 - **Mapas ramificados.** Cada descida sorteia salas, selos, desafios e altares.
 - **11 relíquias.** Cruzes extras, esquiva que corta, onda no quarto golpe. Elas acumulam.
+- **Morrer também rende.** Inimigos e chefes soltam almas. Gaste no altar em melhorias que ficam para sempre e em dois heróis novos: o **Ceifador**, que se cura a cada morte, e a **Exilada**, mais rápida e com esquiva dupla.
 - **Trilha própria.** O rock é sintetizado na hora pelo navegador, com uma tonalidade para cada círculo.
 - **Modo Brutal.** Para quem achou o normal educado demais. Pontos x1,5.
 
@@ -61,7 +62,8 @@ Ligue o controle por cabo ou Bluetooth e aperte qualquer botão: as dicas na tel
 
 | Ação | Teclado | PS5 | Xbox |
 |---|---|---|---|
-| Andar | WASD ou setas | Analógico | Analógico |
+| Andar | WASD ou setas | Analógico esquerdo | Analógico esquerdo |
+| Olhar em volta | | Analógico direito | Analógico direito |
 | Foice, 4 golpes | J ou Z | Quadrado | X |
 | Golpe pesado, quebra escudo | K ou X | Triângulo | Y |
 | Pular, pulo duplo | Espaço | X | A |

@@ -24,7 +24,7 @@ function enterRoom(q, from) {
   else { q.cleared = true; if (first && q.type === 'rest') { call('Descanso', 0); for (let i = 0; i < 4; i++) orb.push({ x: AW / 2 + (i - 1.5) * 30, y: GY - 40, z: MID, vx: 0, vy: -2, t: -60, k: 'hp' }); } if (first && q.type === 'relic') call('Relicário', 0); }
 }
 function clearRoom() {
-  const q = L.room; q.cleared = true; L.lock = false; Snd.set(C().root, 0); heal(6); addScore(300);
+  const q = L.room; q.cleared = true; L.lock = false; Snd.set(C().root, 0); heal(6); addScore(300); store();
   if (q.type === 'seal') { L.seals++; Snd.fx('gate'); shake = 10; call(L.seals < 2 ? 'Selo quebrado, falta um' : 'O portão do chefe abriu', 500); } else if (q.type === 'trial') { call('Provação vencida', 1000); offer(3); } else call('Sala limpa', 0);
 }
 function offer(n) { Object.keys(RELICS).sort(() => Math.random() - .5).slice(0, n).forEach((k, i) => alt.push({ k, x: AW / 2 + (i - (n - 1) / 2) * 140, z: MID, t: 0 })); }

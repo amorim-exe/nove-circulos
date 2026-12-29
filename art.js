@@ -132,7 +132,7 @@ function scythe(q, sh, sh1, bl, ed, F, big = 1) {
 const capeShape = (c, w0, w1, col, hi, torn) => { const l = [], r = [], n = c.length - 1; for (let i = 0; i <= n; i++) { const w = w0 + (w1 - w0) * i / n; l.push([c[i][0] - w * .5, c[i][1] - w * .6]); r.push([c[i][0] + w * .5, c[i][1] + w * .7]); } poly([...l, ...r.reverse()], col); const e = c[n], b = c[n - 1], dx = e[0] - b[0], dy = e[1] - b[1]; if (torn) for (let i = -1; i < 2; i++) poly([[e[0] + i * w1 * .32 - 2, e[1] + i * w1 * .36 - 2], [e[0] + i * w1 * .3 + dx * (1.4 + (i & 1)), e[1] + i * w1 * .36 + dy * 1.4 + 2], [e[0] + i * w1 * .32 + 2, e[1] + i * w1 * .36 + 3]], col); for (let i = 0; i < n; i++) limb(c[i][0], c[i][1] + i * .8, c[i + 1][0], c[i + 1][1] + (i + 1) * .8, 1, hi); };
 const crossUp = q => { if (q.cross) { const [x, y] = q.h2; R(x - 1, y - 9, 3, 13, '#ffe070'); R(x - 4, y - 6, 9, 3, '#ffe070'); R(x, y - 8, 1, 11, '#fff'); } };
 // q: pose {hip,lean,f1,f2,h1,h2,sa,ss,head,cape,fury,cross}
-function drawHero(q) { // armadura negra, elmo com chifres, visor em brasa
+function heroCav(q) { // armadura negra, elmo com chifres, visor em brasa
   const hy = -16 + (q.hip || 0), L = q.lean || 0, sx = L, sy = hy - 14, F = q.fury, a = '#3a3f58', a1 = '#8c98c0', a2 = '#20233a', au = '#e0a838', au1 = '#ffe08a', ey = F ? '#ffff90' : '#ff4030';
   if (q.cape) capeShape(q.cape, 7, 14, F ? '#ff5020' : '#8c1430', F ? '#ffb040' : '#d83048', 1);
   limb2(sx - 4, sy + 2, q.h2[0], q.h2[1], 8, 8, 1, 6, a2, null, 5); R(q.h2[0] - 2, q.h2[1] - 3, 5, 5, '#4c5274');
@@ -147,6 +147,42 @@ function drawHero(q) { // armadura negra, elmo com chifres, visor em brasa
   scythe(q, '#241c28', '#6c5060', '#4c5478', F ? '#ffe080' : '#ff5040', F, 1.25);
   limb2(sx + 5, sy + 2, q.h1[0], q.h1[1], 8, 8, 1, 6, a, a1, 6); ell(sx + 2, sy + 2, 6, 4, a2); ell(sx + 2, sy + 1, 5, 3, '#5c6690'); ell(sx + 3, sy, 3, 1, a1); poly([[sx - 5, sy + 1], [sx - 10, sy - 6], [sx - 1, sy - 1]], '#d8c8a8'); limb(sx - 3, sy + 4, sx + 7, sy + 4, 1, au); R(q.h1[0] - 3, q.h1[1] - 3, 6, 5, '#4c5274'); R(q.h1[0] - 2, q.h1[1] - 3, 4, 1, a1); crossUp(q);
 }
+function heroCeif(q) { // caveira sob o capuz, manto rasgado, fio espectral
+  const hy = -16 + (q.hip || 0), L = q.lean || 0, sx = L, sy = hy - 14, F = q.fury, gl = F ? '#ff7030' : '#50ffd8', gl1 = F ? '#ffe080' : '#d0fff4';
+  if (q.cape) capeShape(q.cape, 6, 17, '#1e1836', '#4a3c7c', 1);
+  limb2(sx - 3, sy + 2, q.h2[0], q.h2[1], 8, 8, 1, 5, '#2a2248', null, 5); R(q.h2[0] - 1, q.h2[1] - 2, 4, 3, '#d8ccb0');
+  limb2(-2, hy, q.f2[0], q.f2[1] - 2, 8, 8, -1, 4, '#241c40', null, 3); R(q.f2[0] - 3, q.f2[1] - 3, 7, 3, '#a89c84');
+  limb2(2, hy, q.f1[0], q.f1[1] - 2, 8, 8, -1, 4, '#322858', '#54468c', 3); R(q.f1[0] - 3, q.f1[1] - 3, 8, 3, '#d8ccb0'); R(q.f1[0] + 1, q.f1[1] - 2, 1, 2, '#6c6050'); R(q.f1[0] + 3, q.f1[1] - 2, 1, 2, '#6c6050');
+  // manto: saia em tiras e peito de costelas
+  poly([[sx - 8, sy - 1], [sx + 7, sy - 1], [7, hy + 2], [9, hy + 9], [5, hy + 6], [3, hy + 12], [0, hy + 6], [-3, hy + 11], [-5, hy + 6], [-9, hy + 10], [-6, hy]], '#2c2450'); limb(sx - 6, sy, -6, hy + 6, 1, '#54468c');
+  for (let i = 0; i < 4; i++) { const y = sy + 2 + i * 3, x = lerp(sx, 0, i / 5); R(x, y, 7 - i, 2, '#d8ccb0'); R(x + 5 - i, y + 1, 2, 1, '#8c8068'); } R(sx + 2, sy + 1, 1, 12, '#8c8068'); R(sx + 1, sy + 5, 4, 4, gl); R(sx + 2, sy + 6, 2, 2, gl1);
+  R(-6, hy, 13, 2, '#6c5c3c'); for (let i = 0; i < 3; i++) R(-3 + i * 4, hy + 2 + (i & 1), 2, 2, '#c8b878');
+  // capuz pontudo com a caveira dentro
+  const x = sx + 1, y = sy - 7; poly([[x - 7, y + 8], [x - 9, y - 2], [x - 5, y - 9], [x - 9, y - 14], [x + 2, y - 10], [x + 7, y - 4], [x + 6, y - 1], [x + 1, y + 8]], '#2c2450'); limb(x - 4, y - 9, x + 6, y - 4, 2, '#54468c'); limb(x - 8, y - 1, x - 5, y + 7, 1, '#54468c');
+  ell(x + 2, y, 5, 5, '#0c0818'); ell(x + 3, y, 4, 4, '#ece0c4'); R(x + 1, y + 3, 5, 3, '#ece0c4'); R(x + 2, y - 1, 2, 3, '#0c0818'); R(x + 5, y - 1, 2, 3, '#0c0818'); R(x + 3, y, 1, 2, gl); R(x + 6, y, 1, 2, gl); for (let i = 0; i < 3; i++) R(x + 1 + i * 2, y + 5, 1, 1, '#0c0818'); R(x + 1, y - 3, 3, 1, '#fff8e4');
+  scythe(q, '#3c3040', '#8c7c94', '#5a5480', gl, F, 1.1);
+  limb2(sx + 4, sy + 2, q.h1[0], q.h1[1], 8, 8, 1, 5, '#362c60', '#6858a4', 6); poly([[sx - 1, sy + 3], [sx + 1, sy - 4], [sx + 8, sy - 2], [sx + 7, sy + 4]], '#443874'); limb(sx + 1, sy - 4, sx + 8, sy - 2, 1, '#7c6cb8'); R(q.h1[0] - 2, q.h1[1] - 2, 5, 4, '#ece0c4'); R(q.h1[0], q.h1[1] - 1, 1, 3, '#8c8068'); crossUp(q);
+}
+function heroExil(q) { // cabelo branco, casaco comprido, asa partida
+  const hy = -16 + (q.hip || 0), L = q.lean || 0, sx = L, sy = hy - 13, F = q.fury, c = '#26304c', c1 = '#5c78a8', sk = '#f0bc98', w = '#e8ecff', w1 = '#a8b0e0', ac = F ? '#ff8030' : '#ff3c6c';
+  // asa quebrada nas costas e abas do casaco no lugar da capa
+  const b = q.cape ? (q.cape[3][1] - q.cape[0][1]) * .25 : 2; for (let i = 0; i < 5; i++) { const an = (-168 + i * 19 + b) * D2R, n = 20 - i * 2.6; limb(sx - 4, sy + 1, sx - 4 + Math.cos(an) * n, sy + 1 + Math.sin(an) * n * .9 + 3, 4, i & 1 ? '#5a4a78' : '#7a68a0', 2); } limb(sx - 3, sy + 1, sx - 8, sy - 11, 2, '#c8b8e8');
+  if (q.cape) { const k = q.cape.map(([x, y], i) => [x * .72 - 1, y * .8 + 6 + i * 1.6]); capeShape(k.slice(1), 6, 11, c, c1, 0); }
+  limb2(sx - 3, sy + 2, q.h2[0], q.h2[1], 8, 8, 1, 4, '#1c2238', null, 3); R(q.h2[0] - 1, q.h2[1] - 2, 4, 4, '#c89478');
+  limb2(-2, hy, q.f2[0], q.f2[1] - 2, 8, 8, -1, 5, '#1c1a2c', null, 3); R(q.f2[0] - 3, q.f2[1] - 3, 7, 3, '#14121f');
+  limb2(2, hy, q.f1[0], q.f1[1] - 2, 8, 8, -1, 5, '#302c48', '#5a5480', 4); R(q.f1[0] - 3, q.f1[1] - 7, 5, 4, '#6c3424'); R(q.f1[0] - 3, q.f1[1] - 3, 8, 3, '#4c2418'); R(q.f1[0] - 3, q.f1[1] - 7, 6, 1, '#e0a838');
+  poly([[sx - 6, sy - 1], [sx + 6, sy - 1], [4, hy - 3], [6, hy + 2], [-6, hy + 2], [-4, hy - 3]], c); poly([[sx + 1, sy], [sx + 6, sy], [4, hy - 2], [1, hy - 2]], '#8c1c3c'); limb(sx + 1, sy - 1, 1, hy, 1, c1); for (let i = 0; i < 3; i++) R(lerp(sx, 0, i / 3) + 3, sy + 3 + i * 3, 2, 1, '#ffd070');
+  poly([[1, hy], [6, hy], [9, hy + 8], [4, hy + 7]], c); limb(6, hy, 9, hy + 8, 1, c1); R(-5, hy - 1, 11, 2, '#6c3424'); R(1, hy - 1, 3, 2, '#ffd070');
+  // cachecol
+  poly([[sx - 5, sy - 3], [sx + 6, sy - 3], [sx + 5, sy + 1], [sx - 5, sy + 1]], ac); if (q.cape) { const m = q.cape; limb(sx - 4, sy - 1, m[2][0] - 2, m[2][1] - 3, 3, ac, 3); limb(m[2][0] - 2, m[2][1] - 3, m[4][0] - 3, m[4][1] - 7, 3, ac, 2); }
+  // cabelo comprido, rosto e olho aceso
+  const x = sx + 1, y = sy - 8; if (q.cape) { const m = q.cape, h = i => [x - 4 + (m[i][0] - m[0][0]) * .75, y + 1 + (m[i][1] - m[0][1]) * .8]; for (let i = 0; i < 5; i++) { const A = h(i), B = h(i + 1); limb(A[0], A[1], B[0], B[1], 7 - i, i > 2 ? w1 : w, 6 - i); } const A = h(1), B = h(4); limb(A[0], A[1] + 2, B[0], B[1] + 1, 1, w1); }
+  ell(x, y, 6, 6, w); R(x, y - 1, 6, 6, sk); R(x + 5, y + 1, 2, 2, sk); R(x + 1, y + 4, 4, 1, '#c07868'); R(x + 3, y, 2, 2, '#2a1030'); R(x + 4, y, 1, 1, F ? '#ffff80' : '#ffd050'); poly([[x - 5, y - 5], [x + 3, y - 7], [x + 7, y - 2], [x + 3, y - 1], [x + 1, y + 1], [x, y - 2], [x - 2, y + 5], [x - 6, y + 2]], w); limb(x - 3, y - 5, x + 4, y - 4, 1, '#ffffff'); limb(x - 2, y - 1, x - 3, y + 4, 1, w1); R(x - 5, y - 4, 10, 1, '#3c2c50'); R(x + 1, y - 5, 3, 3, ac);
+  scythe(q, '#5c2c3c', '#c06c70', '#c8d0f4', '#ffffff', F, 1);
+  limb2(sx + 4, sy + 2, q.h1[0], q.h1[1], 8, 8, 1, 4, c, c1, 3); ell(sx + 3, sy + 1, 4, 3, '#3c4c74'); R(sx + 1, sy - 1, 5, 1, '#ffd070'); R(q.h1[0] - 3, q.h1[1] - 1, 3, 3, '#6c3424'); R(q.h1[0] - 1, q.h1[1] - 2, 4, 4, sk); crossUp(q);
+}
+const HDRAW = { cav: heroCav, ceif: heroCeif, exil: heroExil };
+function drawHero(q, h) { HDRAW[h || P && P.hero || 'cav'](q); }
 
 /* ---------- inimigos: (t, a, s) t=tempo, a=-1..0 preparo, 0..1 golpe, s=cores ---------- */
 const DRAW = {
