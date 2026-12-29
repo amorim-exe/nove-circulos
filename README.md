@@ -79,7 +79,7 @@ Ligue o controle por cabo ou Bluetooth e aperte qualquer botão: as dicas na tel
 
 **Vale treinar:** foice, foice, pesado gira a lâmina em volta de você. Pesado no ar é um mergulho.
 
-No celular, os botões aparecem na tela.
+No celular, os botões aparecem na tela. Jogue deitado: o analógico nasce onde o polegar encosta e a vida fica no alto.
 
 ## Os nove círculos
 

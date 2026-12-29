@@ -18,9 +18,11 @@ let Z = 52, dec = [];
 // a câmera segue o herói nas duas direções e mostra a mata em volta da sala
 // analógico direito: look é o quanto a câmera se desloca (-1 a 1); solta, ela volta ao herói
 const look = { x: 0, y: 0, tx: 0, ty: 0 };
-const camTo = () => { const w = W * zo, h = (H - 34) * zo, a = AW + 44 - w, b = GY + ZM + 56 - h; return [a < -44 ? (AW - w) / 2 : clamp(P.x + P.f * 26 * (1 - Math.abs(look.x)) - w / 2 + look.x * w * .42, -44, a), b < GY - 96 ? (b + GY - 96) / 2 : clamp(GY + P.z - 24 - h * .52 + look.y * h * .38, GY - 96, b)]; };
+// lt: celular deitado. A barra de baixo some e a câmera guarda margens (em unidades da tela) para os polegares
+let lt = false, iL = 0, iR = 0, tj = null; const thumbs = () => lt && !pd, barH = () => thumbs() ? 0 : 34;
+const camTo = () => { const w = W * zo, h = (H - barH()) * zo, b0 = GY + ZM + 56 - h; if (thumbs()) { const l = iL * zo, rr = iR * zo, mid = (w + l - rr) / 2, lo = -44 - l, hi = AW + 44 - w + rr; return [hi < lo ? AW / 2 - mid : clamp(P.x + P.f * 26 - mid, lo, hi), b0 < GY - 140 ? (b0 + GY - 140) / 2 : clamp(GY + P.z - 24 - h * .52, GY - 140, b0)]; } const a = AW + 44 - w, b = GY + ZM + 56 - h; return [a < -44 ? (AW - w) / 2 : clamp(P.x + P.f * 26 * (1 - Math.abs(look.x)) - w / 2 + look.x * w * .42, -44, a), b < GY - 96 ? (b + GY - 96) / 2 : clamp(GY + P.z - 24 - h * .52 + look.y * h * .38, GY - 96, b)]; };
 // quanto mais inimigos vivos, mais longe a câmera
-const zoomTo = () => { const n = E.reduce((s, e) => s + (e.boss ? 7 : 1), 0); return Math.min((W < 540 ? 1.1 : 1.4) + clamp((n - 3) * .034, 0, .6), (AW + 100) / W, (ZM + 200) / (H - 34)); };
+const zoomTo = () => { const n = E.reduce((s, e) => s + (e.boss ? 7 : 1), 0); return Math.min((W < 540 ? 1.1 : 1.4) + clamp((n - 3) * .034, 0, .6), (AW + 100) / W, (ZM + 200) / (H - barH())); };
 const HORDE = () => Math.min(30, 18 + ci * 1.3 + loop * 3 | 0);
 const aF = o => { o.z ??= Z; fx.push(o); }, aP = o => { o.z ??= Z; pt.push(o); }, aH = o => { o.z ??= Z; hz.push(o); }, aS = o => { o.z ??= Z; o.vz ??= 0; pr.push(o); }, aO = o => { o.z ??= Z; orb.push(o); };
 
@@ -43,7 +45,20 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { const a = KEY[e.code]; if (a) held[a] = 0; });
 addEventListener('blur', () => { for (const k in held) held[k] = 0; if (mode === 'play') pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
-for (const b of pad.querySelectorAll('button')) { const a = b.dataset.a; b.addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); b.classList.add('on'); press(a); try { b.setPointerCapture(e.pointerId); } catch (x) { } }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { held[a] = 0; b.classList.remove('on'); }); b.addEventListener('contextmenu', e => e.preventDefault()); }
+for (const b of pad.querySelectorAll('button')) { const a = b.dataset.a; b.addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); b.classList.add('on'); press(a); try { b.setPointerCapture(e.pointerId); } catch (x) { } }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => { held[a] = 0; b.classList.remove('on'); }); b.addEventListener('contextmenu', e => e.preventDefault()); }
+// analógico de toque: nasce onde o polegar encosta e segue o dedo se ele passar da borda
+const joy = document.getElementById('joy'), jb = document.getElementById('jb'), jk = document.getElementById('jk'); let jid = null, jx = 0, jy = 0;
+const JR = 46, joyOff = () => { jid = null; tj = null; for (const k of ['l', 'r', 'u', 'd']) held[k] = 0; jb.classList.remove('on'); jb.style.translate = jk.style.translate = ''; };
+const joyTo = e => { const q = joy.getBoundingClientRect(), x = e.clientX - q.left, y = e.clientY - q.top; let dx = x - jx, dy = y - jy; const d = Math.hypot(dx, dy); if (d > JR) { jx += dx * (1 - JR / d); jy += dy * (1 - JR / d); dx = x - jx; dy = y - jy; }
+  jb.style.translate = `${rnd(jx - jb.offsetLeft - jb.offsetWidth / 2)}px ${rnd(jy - jb.offsetTop - jb.offsetHeight / 2)}px`; jk.style.translate = `${rnd(dx)}px ${rnd(dy)}px`; const m = Math.min(1, d / JR); if (m < .18) { tj = null; for (const k of ['l', 'r', 'u', 'd']) held[k] = 0; return; } const k = Math.min(1, (m - .1) / .75) / (Math.hypot(dx, dy) || 1), vx = dx * k, vy = dy * k; tj = { x: vx, y: vy }; held.l = vx < -.3 ? 1 : 0; held.r = vx > .3 ? 1 : 0; held.u = vy < -.3 ? 1 : 0; held.d = vy > .3 ? 1 : 0; };
+joy.addEventListener('pointerdown', e => { if (jid !== null) return; e.preventDefault(); Snd.init(); usePad(false); jid = e.pointerId; const q = joy.getBoundingClientRect(); jx = e.clientX - q.left; jy = e.clientY - q.top; jb.classList.add('on'); try { joy.setPointerCapture(jid); } catch (x) { } joyTo(e); });
+joy.addEventListener('pointermove', e => { if (e.pointerId === jid) joyTo(e); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) joy.addEventListener(n, e => { if (e.pointerId === jid) joyOff(); });
+// recarga nos botões redondos; Absolver e Punir só aparecem quando servem
+const padB = {}, padV = {}; for (const b of pad.querySelectorAll('[data-a]')) padB[b.dataset.a] = b;
+function padUI(cds) {
+  for (const [k, , v] of cds) { const q = Math.ceil(clamp(v, 0, 1) * 24); if (padV[k] !== q) { padV[k] = q; padB[k].style.setProperty('--cd', q * 15 + 'deg'); padB[k].classList.toggle('rdy', k === 'fury' && !q); } }
+  const t = target(), a = !t && nearAlt(), m = t ? 'ex' : a ? 'rl' : ''; if (padV.m !== m) { padV.m = m; pad.dataset.m = m; padB.abs.lastChild.textContent = a ? 'Pegar' : 'Absolver'; }
+}
 let gpPrev = {}, uiT = 0, gpI = -1, gpRep = 0;
 // pd: o último comando veio do controle; ps: é da Sony; ana: direção do analógico
 let pd = false, ps = true, ana = null, gpSeen = false; const vb = { d: 0, s: 0, c: 0 };
@@ -259,7 +274,7 @@ function upPlayer() {
     if (a.t >= m.d) { p.st = 'idle'; p.at = null; } phys(p); return;
   }
   // livre
-  const sp = (p.fT > 0 ? 3.7 : 3.1) * HERO[p.hero].s; const an = pd && ana; p.vx += ((an ? an.x : mv) * sp - p.vx) * (gr ? .32 : .2); p.vz += ((an ? an.y : mz) * sp * .85 - p.vz) * .45; if (mv) p.f = mv; if (mv || mz) { p.rt += an ? .27 * Math.max(.4, Math.hypot(an.x, an.y)) : .27; p.st = 'run'; } else p.st = 'idle';
+  const sp = (p.fT > 0 ? 3.7 : 3.1) * HERO[p.hero].s; const an = pd ? ana : tj; p.vx += ((an ? an.x : mv) * sp - p.vx) * (gr ? .32 : .2); p.vz += ((an ? an.y : mz) * sp * .85 - p.vz) * .45; if (mv) p.f = mv; if (mv || mz) { p.rt += an ? .27 * Math.max(.4, Math.hypot(an.x, an.y)) : .27; p.st = 'run'; } else p.st = 'idle';
   if (p.jumps < 2 && take('jump')) jump(gr);
   if (gr && take('up')) startAt('up'); else if (take('atk')) startAt(gr ? 'l1' : 'a1'); else if (take('hvy')) { if (!gr) { p.st = 'slam'; Snd.fx('heavy'); } else startAt('hv'); }
   else if (p.mana >= 25 && take('cross')) { p.mana -= 25; p.cT = 16; Snd.fx('cross'); const n = 3 + 2 * rel('cruz'); for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .16; aS({ k: 'cross', x: p.x + p.f * 14, y: p.y - 26, vx: Math.cos(a) * 6.4 * p.f, vy: Math.sin(a) * 6.4, r: 7, dmg: 11, life: 55, pierce: new Set() }); } p.vx = -p.f * 1.5; }
@@ -390,11 +405,11 @@ function step() {
   wade(P, 5); for (const e of E) wade(e, 9);
   for (const p of pt) { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.l--; if (p.y > GY && p.g) { p.y = GY; p.vy *= -.4; p.vx *= .7; } } pt = pt.filter(p => p.l > 0);
   for (const f of fx) { f.t++; if (f.k === 'corpse') { f.x += f.vx; f.y += f.vy; f.vy += .35; } if (f.k === 'num') { f.x += f.vx; f.y -= 1.1 - f.t * .025; } if (f.k === 'txt') f.y -= .5; } fx = fx.filter(f => f.t < f.l);
-  Z = P.z; const z0 = zo; zo += clamp((zoomTo() - zo) * .03, -.004, .008); cam -= W * (zo - z0) / 2; camV -= (H - 34) * (zo - z0) * .52; look.x += (look.tx - look.x) * .16; look.y += (look.ty - look.y) * .16; const c = camTo(), ck = Math.hypot(look.tx, look.ty) > .05 ? .16 : .1; cam += (c[0] - cam) * ck; camV += (c[1] - camV) * (ck + .02);
+  Z = P.z; const z0 = zo; zo += clamp((zoomTo() - zo) * .03, -.004, .008); cam -= (thumbs() ? (W + iL - iR) : W) * (zo - z0) / 2; camV -= (H - barH()) * (zo - z0) * .52; look.x += (look.tx - look.x) * .16; look.y += (look.ty - look.y) * .16; const c = camTo(), ck = Math.hypot(look.tx, look.ty) > .05 ? .16 : .1; cam += (c[0] - cam) * ck; camV += (c[1] - camV) * (ck + .02);
 }
 
 /* ========== menus ========== */
-const show = h => { ov.innerHTML = h; ov.hidden = false; pad.hidden = true; for (const k in held) held[k] = 0; uiT = 24; ov.scrollTop = 0; ov.querySelector('button')?.focus({ preventScroll: true }); };
+const show = h => { ov.innerHTML = h; ov.hidden = false; pad.hidden = true; if (jid !== null) joyOff(); for (const k in held) held[k] = 0; uiT = 24; ov.scrollTop = 0; ov.querySelector('button')?.focus({ preventScroll: true }); };
 const top5 = () => save.top.length ? `<ol class="top">${save.top.map(t => `<li><b>${fmt(t.s)}</b><span>${CIRCLES[t.c].n}${t.l ? ' +' + t.l : ''}</span></li>`).join('')}</ol>` : '';
 function title() {
   mode = 'title'; ci = 1; BG = makeBG(1, W, H, gl); Snd.set(47, 1); const r = save.run;
@@ -445,12 +460,13 @@ cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(), 
 let touch = matchMedia('(pointer:coarse)').matches; document.body.classList.toggle('touch', touch);
 addEventListener('touchstart', () => { if (!touch) { touch = true; document.body.classList.add('touch'); fit(); } }, { passive: true });
 function fit() {
-  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; const a = w / h; let nw, nh; if (a >= 1.5) { nh = 360; nw = clamp(rnd(360 * a), 540, 676); } else { nw = clamp(rnd(360 * a), 430, 540); nh = clamp(rnd(nw / a), 360, 420); }
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; const a = w / h; let nw, nh; lt = touch && a > 1; document.body.classList.toggle('lt', lt); if (lt) { nw = clamp(rnd(360 * a), 600, 860); nh = a < 600 / 360 ? rnd(600 / a) : 360; } else if (a >= 1.5) { nh = 360; nw = clamp(rnd(360 * a), 540, 676); } else { nw = clamp(rnd(360 * a), 430, 540); nh = clamp(rnd(nw / a), 360, 420); }
   if (nw !== W || nh !== H || cvH.width !== nw) { W = nw; H = nh; gl = H - 166; cv.width = cvH.width = W; cv.height = cvH.height = H; cxW.imageSmoothingEnabled = cxH.imageSmoothingEnabled = false; BG = makeBG(ci, W, H, gl); if (L && L.room) [cam, camV] = camTo(); }
-  const s = Math.min(w / W, h / H); cv.style.width = cvH.style.width = Math.floor(W * s) + 'px'; cv.style.height = cvH.style.height = Math.floor(H * s) + 'px';
+  const s = Math.min(w / W, h / H); iL = rnd(100 / s); iR = rnd(200 / s); cv.style.width = cvH.style.width = Math.floor(W * s) + 'px'; cv.style.height = cvH.style.height = Math.floor(H * s) + 'px';
 }
 const ro = new ResizeObserver(fit); ro.observe(stage);
-let last = 0, acc = 0;
-function frame(t) { requestAnimationFrame(frame); const d = Math.min(60, t - last); last = t; acc += d; gamepad(); Snd.tick(); let n = 0; while (acc >= 16.6 && n < 4) { acc -= 16.6; n++; if (mode === 'play') step(); else if (uiT > 0) uiT--; } if (n > 3) acc = 0; if (n && (mode === 'play' || mode === 'title')) render(); }
+let last = 0, acc = 0, fps = 0, fpsN = 0, fpsT = 0; // fps: quadros desenhados de verdade, medidos a cada meio segundo
+function frame(t) { requestAnimationFrame(frame); const d = Math.min(60, t - last); last = t; acc += d; gamepad(); Snd.tick(); let n = 0; while (acc >= 16.6 && n < 4) { acc -= 16.6; n++; if (mode === 'play') step(); else if (uiT > 0) uiT--; } if (n > 3) acc = 0; if (n && (mode === 'play' || mode === 'title')) { render(); fpsN++; } if (t - fpsT >= 500) { fps = Math.min(60, rnd(fpsN * 1000 / (t - fpsT))); fpsN = 0; fpsT = t; } }
+for (const c of pad.querySelectorAll('canvas')) { g = c.getContext('2d'); ICON[c.parentNode.dataset.a](13, 13); }
 P = newPlayer(); fit(); title(); requestAnimationFrame(frame);
 if (document.fonts) Promise.all(['16px VT323', '20px "Jersey 10"', '24px "Jacquard 24"'].map(f => document.fonts.load(f, 'Áção'))).then(() => tcache.clear()).catch(() => { });

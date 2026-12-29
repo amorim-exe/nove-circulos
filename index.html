@@ -45,7 +45,26 @@ dd{margin:0;color:#ffe070;text-align:right}
 #pad button{padding:0;min-height:52px;font-size:18px;touch-action:none}
 #pad button.on{filter:brightness(1.5);translate:0 2px}
 @media(max-width:420px){#pad .mv{grid-template-columns:repeat(3,42px)}#pad .ac{grid-template-columns:repeat(3,64px)}#pad button{font-size:16px}}
-@media(orientation:landscape){.touch #pad{position:fixed;inset:auto 0 0;background:none;pointer-events:none}.touch #pad button{pointer-events:auto;opacity:.6}}
+#joy,#pad canvas{display:none}
+.lt #pad:not([hidden]){display:block;position:fixed;inset:0;padding:0;background:none;pointer-events:none}
+.lt #pad .mv{display:none}
+.lt #joy{display:block;position:absolute;inset:88px 55% 0 0;pointer-events:auto;touch-action:none}
+.lt #jb{position:absolute;left:36px;bottom:26px;width:108px;height:108px;border-radius:50%;background:#12061c55;box-shadow:inset 0 0 0 3px #b08ad0;opacity:.35;display:grid;place-items:center;pointer-events:none}
+.lt #jb.on{opacity:.8}.lt #jk{width:46px;height:46px;border-radius:50%;background:#7848b0;box-shadow:inset 0 3px 0 #b08ad0,0 0 0 3px #12061c}
+.lt #pad .ac{display:block}
+.lt #pad .ac button{--s:56px;--cd:0deg;position:absolute;right:calc(var(--x) - var(--s)/2);bottom:calc(var(--y) - var(--s)/2);width:var(--s);height:var(--s);min-height:0;border-radius:50%;pointer-events:auto;opacity:.78;font-size:14px;line-height:1;display:grid;justify-items:center;align-content:center;gap:1px;text-shadow:0 1px 0 #12061c}
+.lt #pad .ac button::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#100618c0 var(--cd),#0000 0);pointer-events:none}
+.lt #pad .ac button.on{opacity:1}
+.lt #pad canvas{display:block;width:26px;height:26px}
+.lt [data-a=atk]{--s:88px!important;--x:64px;--y:62px;font-size:18px!important}.lt [data-a=atk] canvas{width:39px!important;height:39px!important}
+.lt [data-a=dash]{--x:156px;--y:44px}.lt [data-a=jump]{--x:134px;--y:112px}.lt [data-a=hvy]{--x:66px;--y:148px}
+.lt [data-a=cross],.lt [data-a=abs]{--x:220px;--y:52px}.lt [data-a=up],.lt [data-a=pun]{--x:200px;--y:120px}.lt [data-a=fury]{--x:138px;--y:178px}
+.lt #pad [data-a=abs],.lt #pad [data-a=pun]{--s:64px;display:none!important;background:#9a6a10;box-shadow:inset 0 -4px 0 #5c3c08,inset 0 3px 0 #ffd050,0 0 0 3px #12061c;opacity:1}.lt #pad [data-a=pun]{background:#b01838;box-shadow:inset 0 -4px 0 #6c0c28,inset 0 3px 0 #f04858,0 0 0 3px #12061c}
+.lt #pad[data-m=ex] [data-a=abs],.lt #pad[data-m=ex] [data-a=pun],.lt #pad[data-m=rl] [data-a=abs]{display:grid!important}
+.lt #pad[data-m=ex] [data-a=cross],.lt #pad[data-m=ex] [data-a=up],.lt #pad[data-m=rl] [data-a=cross]{display:none}
+.lt #pad .rdy{background:#e06010;box-shadow:inset 0 -4px 0 #903008,inset 0 3px 0 #ffe070,0 0 0 3px #12061c;opacity:1}
+.lt.touch:has(#ov[hidden]) #pb{left:auto;right:196px;translate:0}
+.lt .title{gap:8px}.lt .title h1{font-size:48px}.lt .title .menu{gap:6px}.lt #ov{padding:10px 16px}
 .gp #pad,.gp #pb{display:none!important}
 .al{color:#a0ffe0}
 .shop{width:min(860px,100%);gap:12px}.shop .alm{font-size:24px}.alm b{color:#80ffd8;font-weight:400}
@@ -64,8 +83,9 @@ dd{margin:0;color:#ffe070;text-align:right}
 <div id="app">
 <div id="stage"><canvas id="c" width="640" height="360" tabindex="-1" aria-label="Tela do jogo"></canvas><canvas id="h" width="640" height="360" aria-hidden="true"></canvas><button id="pb" class="q" aria-label="Pausar">II</button><div id="ov" hidden></div></div>
 <div id="pad" hidden>
+<div id="joy" aria-hidden="true"><div id="jb"><div id="jk"></div></div></div>
 <div class="mv"><i></i><button data-a="u" class="q" aria-label="Cima">▲</button><i></i><button data-a="l" class="q" aria-label="Esquerda">◀</button><button data-a="d" class="q" aria-label="Baixo">▼</button><button data-a="r" class="q" aria-label="Direita">▶</button></div>
-<div class="ac"><button data-a="abs" class="q">Absolver</button><button data-a="pun" class="q">Punir</button><button data-a="fury" class="q">Fúria</button><button data-a="cross" class="q">Cruz</button><button data-a="up" class="q">Lançar</button><button data-a="dash">Esquiva</button><button data-a="hvy">Pesado</button><button data-a="atk">Foice</button><button data-a="jump">Pular</button></div>
+<div class="ac"><button data-a="abs" class="q"><span>Absolver</span></button><button data-a="pun" class="q"><span>Punir</span></button><button data-a="fury" class="q"><canvas width="26" height="26"></canvas><span>Fúria</span></button><button data-a="cross" class="q"><canvas width="26" height="26"></canvas><span>Cruz</span></button><button data-a="up" class="q"><canvas width="26" height="26"></canvas><span>Lançar</span></button><button data-a="dash"><canvas width="26" height="26"></canvas><span>Esquiva</span></button><button data-a="hvy"><canvas width="26" height="26"></canvas><span>Pesado</span></button><button data-a="atk"><canvas width="26" height="26"></canvas><span>Foice</span></button><button data-a="jump"><span>Pular</span></button></div>
 </div>
 </div>
 <script src="art.js"></script>
