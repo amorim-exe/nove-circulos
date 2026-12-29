@@ -47,7 +47,36 @@ let pd = false, ps = true, ana = null, gpSeen = false; const vb = { d: 0, s: 0, 
 const LBL = { ps: { atk: 'Quadrado', hvy: 'Triângulo', jump: 'X', dash: 'Bola', up: 'L1', cross: 'R1', pun: 'L2', abs: 'R2', fury: 'R3', map: 'Create', start: 'Options' }, xb: { atk: 'X', hvy: 'Y', jump: 'A', dash: 'B', up: 'LB', cross: 'RB', pun: 'LT', abs: 'RT', fury: 'RS', map: 'View', start: 'Menu' } };
 const lbl = k => LBL[ps ? 'ps' : 'xb'][k];
 function usePad(v) { if (pd === v) return; pd = v; document.body.classList.toggle('gp', v); }
-function rumble(p, ms, strong, weak) { if (save.novib) return; try { p.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => { }); } catch (e) { } }
+// vibração: a mais forte não é cortada pela mais fraca
+let rbEnd = 0, rbPow = 0;
+function rumble(p, ms, strong, weak) {
+  const t = performance.now(), pow = strong + weak; if (save.novib || (t < rbEnd && pow < rbPow)) return; rbEnd = t + ms; rbPow = pow; if (hid) { hidRumble(ms, strong, weak); return; }
+  try { const a = p && p.vibrationActuator; if (a && a.playEffect) a.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => { }); else p?.hapticActuators?.[0]?.pulse?.(Math.max(strong, weak), ms); } catch (e) { }
+}
+/* DualSense direto por WebHID: no Bluetooth o navegador não repassa a vibração. Formato do driver hid-playstation do Linux */
+let hid = null, hidBT = false, hidSeq = 0, hidOff = 0, hidAt = -1e9, hidMsg = '';
+const hidOK = () => !!navigator.hid && (document.featurePolicy ? document.featurePolicy.allowsFeature('hid') : true), HIDF = [{ vendorId: 0x054c, productId: 0x0ce6 }, { vendorId: 0x054c, productId: 0x0df2 }];
+const hidPad = { index: 90, id: 'DualSense 054c (HID)', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ pressed: false, value: 0 })) };
+function crc32(a) { let c = -1; for (const v of a) { c ^= v; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0); } return ~c >>> 0; }
+function hidReport(strong, weak) {
+  const d = new Uint8Array(hidBT ? 77 : 62), o = hidBT ? 2 : 0; d[o] = 3; d[o + 2] = weak * 255; d[o + 3] = strong * 255;
+  if (hidBT) { d[0] = hidSeq << 4; d[1] = 0x10; hidSeq = hidSeq + 1 & 15; new DataView(d.buffer).setUint32(73, crc32([0xa2, 0x31, ...d.subarray(0, 73)]), true); } return d;
+}
+const hidSend = (s, w) => hid.sendReport(hidBT ? 0x31 : 2, hidReport(s, w)).catch(() => { });
+function hidRumble(ms, s, w) { clearTimeout(hidOff); hidSend(s, w); hidOff = setTimeout(() => hid && hidSend(0, 0), ms); }
+// depois do primeiro comando o DualSense sem fio passa a mandar o relatório completo; lê os botões dele para o controle não parar
+function hidInput(e) {
+  if (e.reportId !== 0x31 || e.data.byteLength < 11) return; const v = k => e.data.getUint8(k + 1), h = v(7) & 15, b0 = v(7), b1 = v(8), b2 = v(9), b = hidPad.buttons, set = (k, on, val) => { b[k].pressed = !!on; b[k].value = val ?? +!!on; }; hidAt = performance.now();
+  for (let k = 0; k < 4; k++) hidPad.axes[k] = v(k) / 127.5 - 1; set(0, b0 & 32); set(1, b0 & 64); set(2, b0 & 16); set(3, b0 & 128); set(4, b1 & 1); set(5, b1 & 2); set(6, b1 & 4, v(4) / 255); set(7, b1 & 8, v(5) / 255); set(8, b1 & 16); set(9, b1 & 32); set(10, b1 & 64); set(11, b1 & 128);
+  set(12, h === 7 || h < 2); set(13, h > 2 && h < 6); set(14, h > 4 && h < 8); set(15, h > 0 && h < 4); set(16, b2 & 1); set(17, b2 & 2);
+}
+async function hidUse(d) { if (!d) return false; if (!d.opened) await d.open(); hidBT = d.collections.some(c => (c.outputReports || []).some(q => q.reportId === 0x31)); d.addEventListener('inputreport', hidInput); hid = d; return true; }
+async function hidAsk() {
+  if (navigator.userActivation && !navigator.userActivation.isActive) { hidMsg = 'Clique aqui com o mouse'; return; }
+  try { const l = await navigator.hid.requestDevice({ filters: HIDF }); if (await hidUse(l[0])) { hidMsg = ''; save.novib = false; store(); hidRumble(500, 1, 1); } else hidMsg = 'Nenhum controle escolhido'; } catch (e) { hid = null; hidMsg = 'Não deu certo: use o cabo USB'; }
+}
+if (hidOK()) { navigator.hid.getDevices().then(l => hidUse(l.find(d => HIDF.some(f => f.vendorId === d.vendorId && f.productId === d.productId)))).catch(() => { hid = null; }); navigator.hid.addEventListener('disconnect', e => { if (e.device === hid) { hid = null; hidAt = -1e9; } }); }
+const hidBtn = () => gpI >= 0 && ps && !hid && hidOK() ? `<button data-do="hid" class="q">${hidMsg || 'Ativar vibração sem fio'}</button>` : '';
 function readPad(p) {
   const B = i => { const q = p.buttons[i]; return !!q && (q.pressed || q.value > .4); }; let hat = [0, 0, 0, 0], m = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 17];
   if (p.mapping === 'standard') hat = [B(12), B(13), B(14), B(15)];
@@ -59,6 +88,7 @@ function readPad(p) {
 const DIRK = ['l', 'r', 'u', 'd'];
 function gamepad() {
   let ls = []; try { ls = [...navigator.getGamepads()].filter(q => q && q.connected !== false && q.buttons.length > 9); } catch (e) { }
+  if (hid && performance.now() - hidAt < 1500) ls = [hidPad];
   // vale o controle que mexeu por último; o mesmo DualSense pode aparecer duas vezes
   for (const q of ls) if (q.index !== gpI && (gpI < 0 || !ls.some(z => z.index === gpI) || q.buttons.some(z => z.pressed))) { gpI = q.index; break; }
   const p = ls.find(q => q.index === gpI); if (!p) { if (gpI >= 0) { gpI = -1; gpPrev = {}; ana = null; for (const k in held) held[k] = 0; usePad(false); if (mode === 'play') pause(); } return; }
@@ -66,7 +96,7 @@ function gamepad() {
   const { x, y, s, n } = readPad(p), any = Object.values(n).some(Boolean); if (any) usePad(true); ana = s > .1 && !(n.l && x > 0) ? { x, y } : null;
   if (mode === 'play') {
     for (const k in n) { if (n[k] && !gpPrev[k]) { if (k === 'start') pause(); else press(k); } if (!n[k] && gpPrev[k]) held[k] = 0; } if (mode === 'play') for (const k of DIRK) if (n[k]) held[k] = 1;
-    if (P.dmgT > vb.d + .5) rumble(p, 220, .9, .6); else if (shake > vb.s + 5) rumble(p, 160, .55, .4); else if (P.combo > vb.c) rumble(p, 45, 0, .35); vb.d = P.dmgT; vb.s = shake; vb.c = P.combo;
+    if (P.dmgT > vb.d + .5) rumble(p, 320, 1, 1); else if (shake > vb.s + 2.5) rumble(p, 190, .8, .6); else if (P.combo > vb.c) rumble(p, 100, .35, .6); vb.d = P.dmgT; vb.s = shake; vb.c = P.combo;
   } else {
     const bs = [...ov.querySelectorAll('button')], i = bs.indexOf(document.activeElement), go = n.d || n.r ? 1 : n.u || n.l ? -1 : 0, was = gpPrev.d || gpPrev.r || gpPrev.u || gpPrev.l;
     if (go && bs.length && (!was || --gpRep <= 0)) { gpRep = was ? 8 : 22; bs[i < 0 ? 0 : (i + go + bs.length) % bs.length].focus(); }
@@ -346,13 +376,13 @@ const show = h => { ov.innerHTML = h; ov.hidden = false; pad.hidden = true; for 
 const top5 = () => save.top.length ? `<ol class="top">${save.top.map(t => `<li><b>${fmt(t.s)}</b><span>${CIRCLES[t.c].n}${t.l ? ' +' + t.l : ''}</span></li>`).join('')}</ol>` : '';
 function title() {
   mode = 'title'; ci = 1; BG = makeBG(1, W, H, gl); Snd.set(47, 1); const r = save.run;
-  show(`<div class="title"><h1>Nove Círculos</h1><p class="sub">Desça o inferno com uma foice. Cada círculo tem dono.</p><div class="menu">${r && (r.ci || r.loop) ? `<button data-do="cont">Continuar: ${CIRCLES[r.ci].n}</button>` : ''}<button data-do="new">Nova descida</button><button data-do="diff" class="q">Dificuldade: ${save.brutal ? 'Brutal, pontos x1,5' : 'Normal'}</button><button data-do="help" class="q">Controles</button><button data-do="mute" class="q">Som: ${Snd.muted ? 'desligado' : 'ligado'}</button></div>${gpI >= 0 ? '<p class="rec">Controle conectado</p>' : ''}${save.rec ? `<p class="rec">Recorde <b>${fmt(save.rec)}</b></p>` : ''}</div>`);
+  show(`<div class="title"><h1>Nove Círculos</h1><p class="sub">Desça o inferno com uma foice. Cada círculo tem dono.</p><div class="menu">${r && (r.ci || r.loop) ? `<button data-do="cont">Continuar: ${CIRCLES[r.ci].n}</button>` : ''}<button data-do="new">Nova descida</button><button data-do="diff" class="q">Dificuldade: ${save.brutal ? 'Brutal, pontos x1,5' : 'Normal'}</button><button data-do="help" class="q">Controles</button>${hidBtn()}<button data-do="mute" class="q">Som: ${Snd.muted ? 'desligado' : 'ligado'}</button></div>${gpI >= 0 ? '<p class="rec">Controle conectado</p>' : ''}${save.rec ? `<p class="rec">Recorde <b>${fmt(save.rec)}</b></p>` : ''}</div>`);
 }
 const CTRL = [['Andar nas 4 direções', 'WASD ou setas'], ['Pular, pulo duplo', 'Espaço'], ['Foice, 4 golpes', 'J ou Z'], ['Golpe pesado, quebra escudo', 'K ou X'], ['Lançar para o ar', 'O ou B'], ['Girar a foice', 'J J K'], ['Mergulho', 'K no ar'], ['Esquiva', 'L, C ou Shift'], ['Cruz', 'I ou V'], ['Fúria, pontos em dobro', 'U ou F'], ['Absolver: cura', 'E'], ['Punir: pontos e fúria', 'Q'], ['Ver o mapa', 'Tab'], ['Pausa, som', 'Esc, M']];
 const CTRLP = () => [['Andar em qualquer direção', 'Analógico ou direcional'], ['Pular, pulo duplo', lbl('jump')], ['Foice, 4 golpes', lbl('atk')], ['Golpe pesado, quebra escudo', lbl('hvy')], ['Lançar para o ar', lbl('up')], ['Girar a foice', `${lbl('atk')} 2x, ${lbl('hvy')}`], ['Mergulho', `${lbl('hvy')} no ar`], ['Esquiva', lbl('dash')], ['Cruz', lbl('cross')], ['Fúria, pontos em dobro', ps ? 'R3 (apertar o analógico)' : 'RS (apertar o analógico)'], ['Absolver: cura', lbl('abs')], ['Punir: pontos e fúria', lbl('pun')], ['Ver o mapa', ps ? 'Create, L3 ou touchpad' : 'View ou LS'], ['Pausa', lbl('start')]];
 function help(back) { const CL = pd || gpI >= 0 ? CTRLP() : CTRL; show(`<div class="panel"><h2>Controles</h2><dl>${CL.map(c => `<div><dt>${c[0]}</dt><dd>${c[1]}</dd></div>`).join('')}</dl><p>Ache os dois selos para abrir o portão do chefe. Alinhe com o inimigo na profundidade para acertar. Quem brilha em vermelho se firmou e vai revidar: esquive ou use o golpe pesado. Golpes seguidos e variados sobem o multiplicador e o estilo. Levar dano corta o combo pela metade. ${gpI >= 0 ? 'Controle conectado.' : 'Para jogar no controle, ligue o cabo ou o Bluetooth e aperte qualquer botão.'}</p><div class="menu"><button data-do="${back}">Voltar</button></div></div>`); }
 function pause() { if (mode !== 'play' || P.st === 'dead') return; mode = 'pause'; pauseUI(); }
-function pauseUI() { const rs = Object.keys(P.rel); show(`<div class="panel"><h2>Pausa</h2><p>${C().n}. ${fmt(P.score)} pontos.</p>${rs.length ? `<p class="rel">${rs.map(k => `<span style="--c:${RELICS[k][2]}">${RELICS[k][0]}${P.rel[k] > 1 ? ' x' + P.rel[k] : ''}</span>`).join('')}</p>` : ''}<div class="menu"><button data-do="res">Voltar ao jogo</button><button data-do="helpP" class="q">Controles</button><button data-do="muteP" class="q">Som: ${Snd.muted ? 'desligado' : 'ligado'}</button>${gpI >= 0 ? `<button data-do="vib" class="q">Vibração: ${save.novib ? 'desligada' : 'ligada'}</button>` : ''}<button data-do="title" class="q">Sair para o início</button></div></div>`); }
+function pauseUI() { const rs = Object.keys(P.rel); show(`<div class="panel"><h2>Pausa</h2><p>${C().n}. ${fmt(P.score)} pontos.</p>${rs.length ? `<p class="rel">${rs.map(k => `<span style="--c:${RELICS[k][2]}">${RELICS[k][0]}${P.rel[k] > 1 ? ' x' + P.rel[k] : ''}</span>`).join('')}</p>` : ''}<div class="menu"><button data-do="res">Voltar ao jogo</button><button data-do="helpP" class="q">Controles</button><button data-do="muteP" class="q">Som: ${Snd.muted ? 'desligado' : 'ligado'}</button>${gpI >= 0 ? `<button data-do="vib" class="q">Vibração: ${save.novib ? 'desligada' : 'ligada'}</button>` : ''}${hidBtn()}<button data-do="title" class="q">Sair para o início</button></div></div>`); }
 function resume() { ov.hidden = true; ov.innerHTML = ''; pad.hidden = false; mode = 'play'; }
 function record() { const old = save.rec, s = Math.round(P.score), nw = s > old; save.rec = Math.max(old, s); save.top.push({ s, c: ci, l: loop }); save.top.sort((a, b) => b.s - a.s); save.top = save.top.slice(0, 5); store(); return [old, nw]; }
 function dead() {
@@ -366,7 +396,7 @@ function ending() {
 const toggleMute = () => { Snd.mute(); if (mode === 'title' && ov.querySelector('.title')) title(); if (mode === 'pause') pauseUI(); };
 ov.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; Snd.init(); Snd.fx('ui'); const d = b.dataset.do;
-  ({ new: () => startRun(false), cont: () => startRun(true), diff: () => { save.brutal = !save.brutal; store(); title(); ov.querySelector('[data-do=diff]').focus(); }, vib: () => { save.novib = !save.novib; store(); pauseUI(); ov.querySelector('[data-do=vib]').focus(); }, help: () => help('title'), helpP: () => help('pau'), pau: pauseUI, title, res: resume, mute: () => { toggleMute(); ov.querySelector('[data-do=mute]').focus(); }, muteP: () => { toggleMute(); ov.querySelector('[data-do=muteP]').focus(); } })[d]();
+  ({ new: () => startRun(false), cont: () => startRun(true), diff: () => { save.brutal = !save.brutal; store(); title(); ov.querySelector('[data-do=diff]').focus(); }, vib: () => { save.novib = !save.novib; store(); pauseUI(); ov.querySelector('[data-do=vib]').focus(); rbEnd = 0; rumble([...navigator.getGamepads()].find(q => q && q.index === gpI), 400, 1, 1); }, hid: async () => { await hidAsk(); if (mode === 'title') title(); else if (mode === 'pause') pauseUI(); ov.querySelector(hidMsg ? '[data-do=hid]' : 'button')?.focus(); }, help: () => help('title'), helpP: () => help('pau'), pau: pauseUI, title, res: resume, mute: () => { toggleMute(); ov.querySelector('[data-do=mute]').focus(); }, muteP: () => { toggleMute(); ov.querySelector('[data-do=muteP]').focus(); } })[d]();
 });
 document.getElementById('pb').addEventListener('click', () => pause());
 // tocar ou clicar no minimapa abre e fecha o mapa

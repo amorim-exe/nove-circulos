@@ -57,6 +57,8 @@ Abra o `index.html` no navegador e desça. A internet só é usada para carregar
 
 Ligue o controle por cabo ou Bluetooth e aperte qualquer botão: as dicas na tela mudam sozinhas. Tem vibração, e dá para desligar na pausa.
 
+**DualSense no Bluetooth:** para sentir a vibração sem fio, clique com o mouse em "Ativar vibração sem fio" no menu e escolha o controle. Funciona no Chrome e no Edge.
+
 | Ação | Teclado | PS5 | Xbox |
 |---|---|---|---|
 | Andar | WASD ou setas | Analógico | Analógico |
