@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Nove Círculos 3D</title>
+<meta name="description" content="Jogo de ação hack and slash em 3D, inspirado no Inferno de Dante. O jogador explora com uma foice nove círculos emendados, cada um um mapa de salas ramificadas, encadeia combos para multiplicar pontos, absolve ou pune almas, escolhe relíquias e enfrenta um chefe por círculo. Beat 'em up de navegador com recorde salvo, teclado, controle e toque.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Jacquard+24&family=Jersey+10&family=VT323&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#12061c;color:#fff4e4;color-scheme:dark;font:22px/1.25 "Jersey 10",ui-monospace,monospace;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+#stage{flex:1;min-height:0;display:grid;place-items:center;position:relative;overflow:hidden}
+#stage>canvas{grid-area:1/1}#h,#g3{pointer-events:none}#g3{image-rendering:auto}
+#carga{position:absolute;inset:auto 0 24px;text-align:center;color:#ffe070;z-index:2}
+canvas{image-rendering:pixelated;display:block;outline:0}
+#ov{position:absolute;inset:0;overflow-y:auto;display:grid;padding:16px}
+h1,h2{font-family:"Jacquard 24","Old English Text MT",serif;font-weight:400;line-height:.9;margin:0;text-wrap:balance}
+h1{font-size:clamp(56px,11vmin + 2vw,132px);color:#fff4e4;text-shadow:0 4px 0 #b01838,0 8px 0 #4a1250}
+h2{font-size:clamp(38px,6vmin,56px);color:#ffe070}
+p{margin:0}
+.title{align-self:center;justify-self:start;margin-left:clamp(0px,4vw,70px);display:grid;gap:14px;max-width:min(560px,100%)}
+.sub{font-size:clamp(22px,3.4vmin,30px);text-shadow:0 2px 0 #4a1250,0 0 6px #4a1250;max-width:22em}
+.rec{text-shadow:0 2px 0 #4a1250}.rec b{color:#ffe070;font-weight:400}
+.menu{display:grid;gap:8px;justify-items:start}
+button{font:inherit;color:#fff;background:#b01838;border:0;padding:8px 18px;min-height:44px;cursor:pointer;box-shadow:inset 0 -4px 0 #6c0c28,inset 0 3px 0 #f04858,0 0 0 3px #12061c;touch-action:manipulation}
+button.q{background:#46206c;box-shadow:inset 0 -4px 0 #26104a,inset 0 3px 0 #7848b0,0 0 0 3px #12061c}
+button:hover{filter:brightness(1.15)}
+button:focus-visible,.menu button:focus{outline:3px solid #ffe070;outline-offset:3px}
+.panel{place-self:center;width:min(580px,100%);background:#24103cf2;box-shadow:0 0 0 3px #12061c,0 0 0 6px #ffc050,0 0 0 9px #12061c;padding:24px;display:grid;gap:14px}
+.score{font-size:64px;line-height:.9;color:#fff}
+dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px 24px}
+dl div{display:flex;justify-content:space-between;gap:10px;font-size:20px}
+dd{margin:0;color:#ffe070;text-align:right}
+.rel{display:flex;flex-wrap:wrap;gap:4px 16px}.rel span{color:var(--c)}
+.top{margin:0;padding:0;list-style:none;display:grid;gap:2px;font-size:20px}.top li{display:flex;justify-content:space-between}.top b{font-weight:400;color:#ffe070}
+#pad{display:none}
+#pb{display:none}
+.touch:has(#ov[hidden]) #pb{display:grid;place-items:center;position:absolute;top:6px;left:50%;translate:-50%;width:48px;height:44px;padding:0;opacity:.75}
+.touch #pad{display:flex;justify-content:space-between;align-items:end;gap:8px;padding:8px 10px 14px;touch-action:none;background:#12061c}
+#pad div{display:grid;gap:7px}
+#pad .mv{grid-template-columns:repeat(3,52px)}
+#pad .ac{grid-template-columns:repeat(3,minmax(56px,72px))}
+#pad button{padding:0;min-height:52px;font-size:18px;touch-action:none}
+#pad button.on{filter:brightness(1.5);translate:0 2px}
+@media(max-width:420px){#pad .mv{grid-template-columns:repeat(3,42px)}#pad .ac{grid-template-columns:repeat(3,64px)}#pad button{font-size:16px}}
+#joy,#pad canvas{display:none}
+.lt #pad:not([hidden]){display:block;position:fixed;inset:0;padding:0;background:none;pointer-events:none}
+.lt #pad .mv{display:none}
+.lt #joy{display:block;position:absolute;inset:88px 55% 0 0;pointer-events:auto;touch-action:none}
+.lt #jb{position:absolute;left:36px;bottom:26px;width:108px;height:108px;border-radius:50%;background:#12061c55;box-shadow:inset 0 0 0 3px #b08ad0;opacity:.35;display:grid;place-items:center;pointer-events:none}
+.lt #jb.on{opacity:.8}.lt #jk{width:46px;height:46px;border-radius:50%;background:#7848b0;box-shadow:inset 0 3px 0 #b08ad0,0 0 0 3px #12061c}
+.lt #pad .ac{display:block}
+.lt #pad .ac button{--s:56px;--cd:0deg;position:absolute;right:calc(var(--x) - var(--s)/2);bottom:calc(var(--y) - var(--s)/2);width:var(--s);height:var(--s);min-height:0;border-radius:50%;pointer-events:auto;opacity:.78;font-size:14px;line-height:1;display:grid;justify-items:center;align-content:center;gap:1px;text-shadow:0 1px 0 #12061c}
+.lt #pad .ac button::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#100618c0 var(--cd),#0000 0);pointer-events:none}
+.lt #pad .ac button.on{opacity:1}
+.lt #pad canvas{display:block;width:26px;height:26px}
+.lt [data-a=atk]{--s:88px!important;--x:64px;--y:62px;font-size:18px!important}.lt [data-a=atk] canvas{width:39px!important;height:39px!important}
+.lt [data-a=dash]{--x:156px;--y:44px}.lt [data-a=jump]{--x:134px;--y:112px}.lt [data-a=hvy]{--x:66px;--y:148px}
+.lt [data-a=cross],.lt [data-a=abs]{--x:220px;--y:52px}.lt [data-a=up],.lt [data-a=pun]{--x:200px;--y:120px}.lt [data-a=fury]{--x:138px;--y:178px}
+.lt #pad [data-a=abs],.lt #pad [data-a=pun]{--s:64px;display:none!important;background:#9a6a10;box-shadow:inset 0 -4px 0 #5c3c08,inset 0 3px 0 #ffd050,0 0 0 3px #12061c;opacity:1}.lt #pad [data-a=pun]{background:#b01838;box-shadow:inset 0 -4px 0 #6c0c28,inset 0 3px 0 #f04858,0 0 0 3px #12061c}
+.lt #pad[data-m=ex] [data-a=abs],.lt #pad[data-m=ex] [data-a=pun],.lt #pad[data-m=rl] [data-a=abs]{display:grid!important}
+.lt #pad[data-m=ex] [data-a=cross],.lt #pad[data-m=ex] [data-a=up],.lt #pad[data-m=rl] [data-a=cross]{display:none}
+.lt #pad .rdy{background:#e06010;box-shadow:inset 0 -4px 0 #903008,inset 0 3px 0 #ffe070,0 0 0 3px #12061c;opacity:1}
+.lt.touch:has(#ov[hidden]) #pb{left:auto;right:196px;translate:0}
+.lt .title{gap:8px}.lt .title h1{font-size:48px}.lt .title .menu{gap:6px}.lt #ov{padding:10px 16px}
+.gp #pad,.gp #pb{display:none!important}
+.al{color:#a0ffe0}
+.shop{width:min(860px,100%);gap:12px}.shop .alm{font-size:24px}.alm b{color:#80ffd8;font-weight:400}
+.top0{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}.top0 h2{flex:1 1 auto}
+.hr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.shop .hr button,.shop .ups button{display:grid;text-align:left;font-size:18px;line-height:1.1;padding:10px 14px 12px}
+.shop b{font-weight:400;font-size:22px;color:#ffe8b0}.shop span{color:#d8c8ec}.shop i{font-style:normal;color:#80ffd8}.shop i.no{color:#ff9aa8}
+.hr button{justify-items:center;text-align:center!important;gap:4px;align-content:start}.hr canvas{width:152px;height:136px}.hr .on{box-shadow:inset 0 -4px 0 #26104a,inset 0 3px 0 #7848b0,0 0 0 3px #80ffd8}
+.ups button{grid-template-columns:1fr auto;gap:4px 12px;align-items:center}.ups em{display:flex;gap:4px;justify-self:end}.ups s{width:10px;height:10px;background:#1c0c30;box-shadow:0 0 0 2px #7848b0}.ups s.f{background:#80ffd8}.ups i{white-space:nowrap}
+.shop button:focus{outline:3px solid #ffe070;outline-offset:3px}.nt{font-size:18px;color:#c8b8dc}
+.nope{animation:nope .25s}@keyframes nope{25%{translate:-5px 0}75%{translate:5px 0}}@media(prefers-reduced-motion:reduce){.nope{animation:none}}
+@media(max-width:480px){.hr{grid-template-columns:1fr}.hr button{grid-template-columns:76px 1fr;justify-items:start;text-align:left!important}.hr canvas{width:76px;height:68px;grid-row:1/4}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="stage"><canvas id="g3" aria-hidden="true"></canvas><canvas id="c" width="640" height="360" tabindex="-1" aria-label="Tela do jogo"></canvas><canvas id="h" width="640" height="360" aria-hidden="true"></canvas><button id="pb" class="q" aria-label="Pausar">II</button><div id="ov" hidden></div><div id="carga" role="status">Carregando os modelos 3D</div></div>
+<div id="pad" hidden>
+<div id="joy" aria-hidden="true"><div id="jb"><div id="jk"></div></div></div>
+<div class="mv"><i></i><button data-a="u" class="q" aria-label="Cima">▲</button><i></i><button data-a="l" class="q" aria-label="Esquerda">◀</button><button data-a="d" class="q" aria-label="Baixo">▼</button><button data-a="r" class="q" aria-label="Direita">▶</button></div>
+<div class="ac"><button data-a="abs" class="q"><span>Absolver</span></button><button data-a="pun" class="q"><span>Punir</span></button><button data-a="fury" class="q"><canvas width="26" height="26"></canvas><span>Fúria</span></button><button data-a="cross" class="q"><canvas width="26" height="26"></canvas><span>Cruz</span></button><button data-a="up" class="q"><canvas width="26" height="26"></canvas><span>Lançar</span></button><button data-a="dash"><canvas width="26" height="26"></canvas><span>Esquiva</span></button><button data-a="hvy"><canvas width="26" height="26"></canvas><span>Pesado</span></button><button data-a="atk"><canvas width="26" height="26"></canvas><span>Foice</span></button><button data-a="jump"><span>Pular</span></button></div>
+</div>
+</div>
+<script src="../art.js"></script>
+<script src="../bosses.js"></script>
+<script src="../audio.js"></script>
+<script src="../map.js"></script>
+<script src="../view.js"></script>
+<script src="../game.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<script type="module" src="jogo3d.js"></script>
+</body>
+</html>
